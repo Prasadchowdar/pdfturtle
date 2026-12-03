@@ -3,6 +3,10 @@
 import { TOOLS, CATS, color } from './tools.js';
 
 const CONTACT = import.meta.env?.VITE_CONTACT_EMAIL || '';
+// AGPL-3.0 section 13: users of the public site must be offered the source of the version they are using.
+// Linked from the header on every page, the homepage trust strip and the About page.
+export const SOURCE_URL = 'https://github.com/Prasadchowdar/pdfturtle';
+const MAKER = 'Nadella Vara Prasad'; // shown on the About page
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
@@ -43,18 +47,31 @@ npm start          # builds the site and serves it with the API on port 5179</co
     <ul><li>Server uploads are capped at 100 MB and conversions time out after three minutes.</li>
     <li>Web-page conversion refuses private and local network addresses and re-checks every redirect.</li>
     <li>Uploaded HTML cannot load files from the server.</li>
-    <li>Passwords are stored as salted scrypt hashes; sessions are random tokens in HttpOnly cookies, and login attempts are rate-limited.</li></ul>`],
+    <li>Passwords are stored as salted scrypt hashes; sessions are random tokens in HttpOnly cookies, and login attempts are rate-limited.</li>
+    <li>Sign in with Google uses the standard OpenID Connect code flow with PKCE; PDFturtle never sees your Google password, and only accepts Google accounts with a verified email address.</li></ul>`],
   privacy: ['Privacy policy', `
     <p><b>Files.</b> ${BROWSER} ${SERVER} We do not keep copies.</p>
     <p><b>AI tools.</b> If the server has AI enabled and you use the Summarizer or Translate, the text of that document is sent to Anthropic to produce the result, under Anthropic's commercial terms.</p>
     <p><b>Accounts.</b> If you create an account we store your name, email address, a hash of your password, your login sessions and your saved workflows. Delete requests go to the contact address below.</p>
+    <p><b>Sign in with Google.</b> If you choose "Continue with Google", Google tells us your name, your verified email address and your Google account ID, and we store them with your account instead of a password. We don't receive your Google password, contacts, files or anything else. If an account with the same email already existed, signing in with Google links to it and removes its password.</p>
     <p><b>Analytics.</b> PDFturtle uses no analytics, advertising or tracking.</p>`],
   terms: ['Terms & conditions', `
     <p>PDFturtle is provided free of charge and "as is", without warranties. You are responsible for the documents you process and for having the right to process them.</p>
     <p>Don't use the service to break the law, to attack the service or other systems, or to process content you are not allowed to handle.</p>
     <p>We may change or stop the service at any time.</p>`],
-  cookies: ['Cookies', '<p>PDFturtle sets one cookie, <code>pdfturtle_session</code>, and only when you log in. It keeps you signed in and is never used for tracking. Your saved workflows and settings are kept in your browser\'s local storage.</p>'],
-  about: ['About us', '<p class="lead">PDFturtle makes everyday PDF work fast and private: one place for every PDF tool, built to keep documents on your own device whenever possible and to handle every language properly.</p>'],
+  cookies: ['Cookies', `<p>PDFturtle sets only first-party cookies, and only when you sign in. None is used for tracking or advertising.</p>
+    <ul><li><code>pdfturtle_session</code> keeps you signed in, for up to 30 days or until you log out.</li>
+    <li><code>pdfturtle_oauth</code> exists only while you are signing in with Google: it protects that sign-in against forgery and is deleted when you return, or after 10 minutes.</li></ul>
+    <p>Your saved workflows and settings are kept in your browser's local storage.</p>`],
+  about: ['About us', `<p class="lead">PDFturtle makes everyday PDF work fast and private: one place for every PDF tool, built to keep documents on your own device whenever possible and to handle every language properly.</p>
+    <h2>Who makes it</h2>
+    <p>PDFturtle is built and run by <b>${esc(MAKER)}</b>, a developer in India. I started it because the PDFs people handle every day (certificates, mark sheets, ID proofs, bank statements) are exactly the files you shouldn't have to upload to a stranger's server just to merge or shrink them.</p>
+    <h2>Why you can trust it with sensitive files</h2>
+    <ul><li><b>Most tools never upload anything.</b> Merging, splitting, rotating, signing, watermarking, editing, OCR and many more run entirely in your browser.</li>
+    <li><b>The few server tools delete your file at once.</b> Office conversions, PDF/A, text-keeping compression and web pages to PDF run on our server, in a temporary folder that is deleted as soon as your result is sent back. See <a href="/page/security">Security</a>.</li>
+    <li><b>No ads, no analytics, no tracking.</b> See the <a href="/page/privacy">Privacy policy</a>.</li>
+    <li><b>You can check all of this yourself.</b> Every line of PDFturtle's code is <a href="${SOURCE_URL}" rel="noopener">open source on GitHub</a>, under the AGPL licence.</li></ul>
+    <p>Questions or problems: see <a href="/page/contact">Contact us</a>.</p>`],
   contact: ['Contact us', CONTACT ? `<p class="lead">Write to us at <a href="mailto:${esc(CONTACT)}">${esc(CONTACT)}</a>.</p>` : '<p class="lead">Contact details will be published here soon.</p>'],
 };
 

@@ -54,3 +54,34 @@ test('accounts: CSRF, cookies, throttling', async ({ request }) => {
   for (let i = 0; i < 11; i++) codes.push((await request.post('/api/auth/login', { data: { email, password: `wrongpass${i}` } })).status());
   expect(codes.at(-1)).toBe(429);
 });
+
+test('sign in with Google: PKCE redirect, forged or cancelled callbacks rejected', async ({ request }) => {
+  expect((await (await request.get('/api/auth/me')).json()).google).toBe(true);
+  const start = await request.get('/api/auth/google/start', { maxRedirects: 0 });
+  expect(start.status()).toBe(302);
+  const to = new URL(start.headers().location);
+  expect(`${to.origin}${to.pathname}`).toBe('https://accounts.google.com/o/oauth2/v2/auth');
+  expect(to.searchParams.get('client_id')).toBe('e2e-client.apps.googleusercontent.com');
+  expect(to.searchParams.get('redirect_uri')).toBe('http://localhost:5181/api/auth/google/callback');
+  expect(to.searchParams.get('scope')).toBe('openid email profile');
+  expect(to.searchParams.get('code_challenge_method')).toBe('S256');
+  for (const k of ['state', 'nonce', 'code_challenge']) expect(to.searchParams.get(k)?.length).toBeGreaterThan(20);
+  const cookie = start.headers()['set-cookie'];
+  expect(cookie).toContain('pdfturtle_oauth=');
+  expect(cookie).toContain('HttpOnly');
+  expect(cookie).toContain('Path=/api/auth/google');
+  // A callback whose state doesn't match the cookie never reaches Google and never signs anyone in.
+  const forged = await request.get('/api/auth/google/callback?code=x&state=forged', { maxRedirects: 0, headers: { Cookie: 'pdfturtle_oauth=a.b.c' } });
+  expect(forged.status()).toBe(302);
+  expect(forged.headers().location).toMatch(/^\/login\?error=/);
+  expect(forged.headers()['set-cookie']).not.toContain('pdfturtle_session=');
+  const cancelled = await request.get('/api/auth/google/callback?error=access_denied', { maxRedirects: 0 });
+  expect(decodeURIComponent(cancelled.headers().location)).toContain('cancelled');
+});
+
+test('login page offers Google and shows its errors', async ({ page }) => {
+  await page.goto('/login?error=Google%20sign-in%20was%20cancelled.');
+  await expect(page.locator('.google-btn')).toBeVisible();
+  await expect(page.locator('.google-btn')).toHaveAttribute('href', '/api/auth/google/start');
+  await expect(page.locator('.auth-form .err')).toHaveText('Google sign-in was cancelled.');
+});

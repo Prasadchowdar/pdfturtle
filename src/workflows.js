@@ -24,6 +24,19 @@ export function saveWorkflows(list, { silent = false } = {}) {
 
 const defaults = (t) => Object.fromEntries((t.options || []).filter((o) => 'def' in o && o.type !== 'image').map((o) => [o.key, o.def]));
 
+// Ready-made examples shown on the Workflows page, so it's clear what a workflow is for.
+const EXAMPLES = [
+  { name: 'Application bundle: merge, number, compress', steps: ['merge-pdf', 'add-page-numbers', 'compress-pdf'],
+    note: 'Join certificates and mark sheets into one numbered PDF that uploads quickly.' },
+  { name: 'Make a scan searchable and small', steps: ['ocr-pdf', 'compress-pdf'],
+    note: 'Add selectable, searchable text to a scanned PDF, then shrink it for email.' },
+];
+const exampleWorkflow = (e) => ({ name: e.name, steps: e.steps.map((id) => ({ tool: id, opts: defaults(TOOLS.find((t) => t.id === id)) })) });
+const stepsHTML = (steps) => steps.map((s) => {
+  const t = TOOLS.find((x) => x.id === s.tool);
+  return t ? `<span class="mini" style="--c:${color(t)}">${t.glyph}</span>${esc(t.name)}` : '';
+}).join(' → ');
+
 // Plain form fields for one step's options (image options are not storable, so they're left out).
 function stepOptions(tool, values, onChange) {
   const box = h('<div class="wf-opts"></div>');
@@ -53,16 +66,26 @@ export function workflowsView(frame) {
   const main = h(`<main class="pick wf"><h1>Workflows</h1><p class="lead">Chain your favourite tools, save the chain, and run it on any PDF in one go.</p>
     <div class="wf-list"></div><button class="bigbtn wf-new">+ Create workflow</button></main>`);
   const listEl = main.querySelector('.wf-list');
-  if (!list.length) listEl.append(h('<p class="muted">No workflows yet.</p>'));
   list.forEach((wf, i) => {
-    const row = h(`<div class="wf-item"><div><b>${esc(wf.name)}</b><div class="wf-steps">${wf.steps.map((s) => {
-      const t = TOOLS.find((x) => x.id === s.tool);
-      return t ? `<span class="mini" style="--c:${color(t)}">${t.glyph}</span>${esc(t.name)}` : '';
-    }).join(' → ')}</div></div><div class="wf-actions"><a class="wf-run" href="/workflow/${i}">Run</a><button data-edit>Edit</button><button data-del>Delete</button></div></div>`);
+    const row = h(`<div class="wf-item"><div><b>${esc(wf.name)}</b><div class="wf-steps">${stepsHTML(wf.steps)}</div></div>
+      <div class="wf-actions"><a class="wf-run" href="/workflow/${i}">Run</a><button data-edit>Edit</button><button data-del>Delete</button></div></div>`);
     row.querySelector('[data-edit]').onclick = () => editor(frame, i);
     row.querySelector('[data-del]').onclick = () => { if (confirm(`Delete "${wf.name}"?`)) { list.splice(i, 1); saveWorkflows(list); workflowsView(frame); } };
     listEl.append(row);
   });
+  // Examples not saved yet: "Use this" saves a copy and opens it, ready to run.
+  const unused = EXAMPLES.filter((e) => !list.some((w) => w.name === e.name));
+  if (unused.length) {
+    const box = h(`<div class="wf-list wf-examples"><h2>Ready-made examples</h2><p class="muted">${list.length ? 'More ideas to start from.' : 'You haven\'t saved a workflow yet. Start from one of these, or create your own.'}</p></div>`);
+    for (const e of unused) {
+      const wf = exampleWorkflow(e);
+      const row = h(`<div class="wf-item"><div><b>${esc(e.name)}</b><div class="wf-steps">${stepsHTML(wf.steps)}</div><div class="wf-steps">${esc(e.note)}</div></div>
+        <div class="wf-actions"><button class="wf-use">Use this</button></div></div>`);
+      row.querySelector('.wf-use').onclick = () => { list.push(wf); saveWorkflows(list); go(`/workflow/${list.length - 1}`); };
+      box.append(row);
+    }
+    main.querySelector('.wf-new').before(box);
+  }
   main.querySelector('.wf-new').onclick = () => editor(frame, -1);
   frame(main);
 }

@@ -9,6 +9,9 @@ services:
     environment:
       PDFTURTLE_SITE_URL: https://${SITE_HOST:?set SITE_HOST}
       PDFTURTLE_TRUST_PROXY: "1" # port 8080 is not published; only caddy reaches it
+      # Sign in with Google; both live only in infra/aws/.env on the server. Unset = feature off.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - data:/app/data
 

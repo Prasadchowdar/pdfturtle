@@ -354,9 +354,9 @@ export const PAGE_META = {
   business: ['PDF tools for business teams · PDFturtle', 'Private PDF tools for teams: merge, convert, sign and redact documents without uploading client files to a third party. Self-hosting is available.'],
   education: ['Free PDF tools for students and teachers · PDFturtle', 'Merge notes, convert assignments, compress uploads and make scans searchable, free and without accounts. Works on school computers and phones.'],
   security: ['Security: how PDFturtle keeps files safe · PDFturtle', 'How PDFturtle protects your documents: in-browser processing, deleted temporary files for server conversions, strict browser security and no tracking.'],
-  privacy: ['Privacy policy · PDFturtle free PDF tools', 'What PDFturtle collects and why: most files never leave your device, server conversions are deleted at once, and accounts store only email and workflows.'],
+  privacy: ['Privacy policy · PDFturtle free PDF tools', 'What PDFturtle collects and why: most files never leave your device, server conversions are deleted at once, and accounts store only your name, email and workflows.'],
   terms: ['Terms and conditions · PDFturtle PDF tools', 'The terms for using PDFturtle’s free PDF tools: acceptable use, your content, availability, limits of liability and how these terms may change.'],
-  cookies: ['Cookie policy: one sign-in cookie · PDFturtle', 'PDFturtle uses a single cookie, only when you log in, to keep you signed in. There are no advertising or tracking cookies. Read the details here.'],
-  about: ['About PDFturtle: free PDF tools for everyone', 'Why PDFturtle exists: complete, free PDF tools that respect privacy, work in Indian languages and run in any browser, on any device.'],
+  cookies: ['Cookie policy: sign-in cookies only · PDFturtle', 'PDFturtle sets cookies only when you sign in: one to keep you signed in, and a short-lived one during Google sign-in. No advertising or tracking cookies.'],
+  about: ['About PDFturtle: who makes it and why', 'Who builds PDFturtle and why it is safe for sensitive files: most tools never upload anything, there is no tracking, and all the code is open source.'],
   contact: ['Contact PDFturtle: support and feedback', 'Get in touch with PDFturtle for support, feedback, bug reports or questions about using or self-hosting the free PDF tools.'],
 };

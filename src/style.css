@@ -220,6 +220,26 @@ body.dropping::after { content: "Drop files here"; position: fixed; inset: 12px;
 .acct-menu .drop { right: 0; left: auto; }
 .auth-form { width: min(400px, 100%); display: flex; flex-direction: column; text-align: left; }
 .auth-form .bigbtn { min-width: 0; width: 100%; height: 56px; font-size: 20px; }
+/* Sign in with Google: white button with the four-colour G (Google branding guidelines). */
+.google-box { width: min(400px, 100%); }
+.google-btn { display: flex; align-items: center; justify-content: center; gap: 12px; height: 52px; background: #fff; color: #1f1f1f;
+  border: 1px solid #747775; border-radius: 10px; font: 500 17px/1 Roboto, var(--font); }
+.google-btn:hover { background: #f8f9fa; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+.google-box .or { color: var(--muted); margin: 14px 0 4px; }
+nav > a, .menu > button { white-space: nowrap; }
+@media (max-width: 1100px) { .top { gap: 12px; } nav > a, .menu > button { padding: 0 6px; margin: 0 2px; } }
+/* Header link to the source code (AGPL: offered on every page). */
+.gh { display: flex; align-items: center; margin-left: auto; padding: 6px; color: var(--ink-strong); }
+.gh:hover { color: var(--brand); }
+.gh + .acct { margin-left: 4px; }
+/* Trust strip under the homepage headline: privacy and open source up front. */
+.trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; margin: 4px auto 20px; padding: 0 16px; max-width: 980px; }
+.trust span, .trust a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #eaf4e6; color: #1f4d17; font-size: 14px; font-weight: 500; }
+.trust a { text-decoration: underline; text-underline-offset: 3px; }
+/* Ready-made workflow examples */
+.wf-examples h2 { font-size: 18px; color: var(--ink-head); margin: 24px 0 4px; text-align: left; }
+.wf-examples .muted { text-align: left; margin: 0 0 12px; }
+.wf-item .wf-use { background: var(--brand); border-color: var(--brand); color: #fff; }
 .page-body { max-width: 860px; text-align: left; line-height: 1.6; font-size: 16px; color: var(--ink); }
 .page-body .lead { text-align: left; padding: 0; margin-left: 0; }
 .page-body details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
@@ -286,3 +306,13 @@ body.dropping::after { content: "Drop files here"; position: fixed; inset: 12px;
 .tool-info ol { padding-left: 22px; }
 .tool-info li { margin: 6px 0; }
 .tool-info .chips { justify-content: flex-start; }
+
+/* Phones: keep the header (logo, menu, GitHub, log in, sign up) on one row. Last, so it wins over the 960px rules. */
+@media (max-width: 520px) {
+  .top { gap: 4px; padding: 0 10px; }
+  nav > a, .menu > button { padding: 0 4px; margin: 0; }
+  .gh { padding: 2px; }
+  .gh svg { width: 20px; height: 20px; }
+  .acct-login { padding: 0 4px; }
+  .acct-signup { padding: 6px 8px; }
+}

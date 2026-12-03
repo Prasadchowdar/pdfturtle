@@ -2,12 +2,12 @@
 // (prerendered into index.html so crawlers that don't run JavaScript still see real content). No DOM here.
 import { TOOLS, CATS, color, SIZE_PAGES } from './tools.js';
 import { TOOL_CONTENT } from './content.js';
-import { pageHTML } from './pages.js';
+import { pageHTML, SOURCE_URL } from './pages.js';
 import { workflowCard } from './workflows.js';
 import { SIZE_RESULTS } from './size-results.js';
 
-// AGPL-3.0 section 13: users of the public site must be offered the source of the version they are using.
-export const SOURCE_URL = 'https://github.com/Prasadchowdar/pdfturtle';
+export { SOURCE_URL };
+const GITHUB_MARK = '<svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const byId = (id) => TOOLS.find((t) => t.id === id);
@@ -29,6 +29,7 @@ export const headerHTML = () => `<header class="top">
       ${Object.entries(CATS).map(([k, c]) => `<div><span class="dh">${c.label}</span>${TOOLS.filter((t) => t.cat === k && !t.variant).map((t) => link(t.id)).join('')}</div>`).join('')}
     </div></div>
   </nav>
+  <a class="gh" href="${SOURCE_URL}" rel="noopener" title="PDFturtle is open source: view the code on GitHub" aria-label="PDFturtle is open source: view the code on GitHub">${GITHUB_MARK}</a>
 </header>`;
 
 export const footerHTML = () => `<footer class="site-foot"><div class="foot-cols">
@@ -37,7 +38,7 @@ export const footerHTML = () => `<footer class="site-foot"><div class="foot-cols
   <div><h2>Solutions</h2><a href="/page/business">Business</a><a href="/page/education">Education</a></div>
   <div><h2>Legal</h2><a href="/page/security">Security</a><a href="/page/privacy">Privacy policy</a><a href="/page/terms">Terms & conditions</a><a href="/page/cookies">Cookies</a></div>
   <div><h2>Company</h2><a href="/page/about">About us</a><a href="/page/contact">Contact us</a></div>
-</div><div class="foot-line"><span>© PDFturtle ${new Date().getFullYear()} · Your PDF editor · <a href="${SOURCE_URL}" rel="noopener">Source code (AGPL)</a></span></div></footer>`;
+</div><div class="foot-line"><span>© PDFturtle ${new Date().getFullYear()} · Your PDF editor</span></div></footer>`;
 
 const card = (t) => `<a class="card" href="/${t.id}" data-cat="${t.cat}">
   <span class="ico" style="--c:${color(t)}">${t.glyph}</span>
@@ -51,6 +52,8 @@ const HOME_ORDER = ['merge-pdf', 'split-pdf', 'compress-pdf', 'compress-pdf-to-s
 export const homeMainHTML = () => `<main class="home">
   <h1>Every tool you need to work with PDFs in one place</h1>
   <p class="lead">Every tool you need to use PDFs, at your fingertips. All are 100% free and run in your browser — merge, split, compress, convert, rotate, unlock and watermark PDFs with just a few clicks.</p>
+  <div class="trust"><span>🔒 Most tools run in your browser: your files never leave your device</span>
+    <a href="${SOURCE_URL}" rel="noopener">Open source: read every line of the code</a><span>No sign-up, no watermark</span></div>
   <div class="pills"><button class="on" data-f="all">All</button><button data-f="workflows">Workflows</button>${Object.entries(CATS).map(([k, c]) => `<button data-f="${k}">${c.label}</button>`).join('')}</div>
   <div class="grid">${HOME_ORDER.map(byId).concat(TOOLS.filter((t) => !HOME_ORDER.includes(t.id) && !t.variant)).map(card).join('')}${workflowCard()}</div>
 </main>`;

@@ -11,6 +11,7 @@ import path from 'node:path';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import * as ai from './ai.mjs';
 import * as acct from './accounts.mjs';
@@ -389,6 +390,61 @@ ${indexablePaths().map((p) => `  <url><loc>${escHtml(base + p)}</loc></url>`).jo
   res.end(body);
 }
 
+// Sign in with Google: OpenID Connect authorization code flow with PKCE, no libraries. Enabled only when
+// GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and PDFTURTLE_SITE_URL are set; the redirect URI is built from the
+// site URL, never from the Host header, and must match the one registered in Google Cloud exactly.
+const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || '', GOOGLE_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
+const googleOn = () => Boolean(GOOGLE_ID && GOOGLE_SECRET && SITE_URL);
+const googleRedirect = () => `${SITE_URL}/api/auth/google/callback`;
+const OAUTH_COOKIE = 'pdfturtle_oauth';
+// state.verifier.nonce for one sign-in attempt; only sent back to the callback path, gone after 10 minutes.
+const oauthCookie = (value, secure) => [`${OAUTH_COOKIE}=${value}`, 'Path=/api/auth/google', 'HttpOnly', 'SameSite=Lax',
+  `Max-Age=${value ? 600 : 0}`, ...(secure ? ['Secure'] : [])].join('; ');
+
+function googleStart(res, secure) {
+  const rnd = (n) => crypto.randomBytes(n).toString('base64url');
+  const state = rnd(24), verifier = rnd(48), nonce = rnd(24);
+  const q = new URLSearchParams({ client_id: GOOGLE_ID, redirect_uri: googleRedirect(), response_type: 'code', scope: 'openid email profile',
+    state, nonce, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', prompt: 'select_account' });
+  res.writeHead(302, { Location: `https://accounts.google.com/o/oauth2/v2/auth?${q}`, 'Set-Cookie': oauthCookie(`${state}.${verifier}.${nonce}`, secure), 'Cache-Control': 'no-store' });
+  res.end();
+}
+
+async function googleCallback(req, res, url, secure) {
+  const clear = oauthCookie('', secure);
+  const fail = (msg) => { res.writeHead(302, { Location: `/login?error=${encodeURIComponent(msg)}`, 'Set-Cookie': clear, 'Cache-Control': 'no-store' }); res.end(); };
+  const [state, verifier, nonce] = ((req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${OAUTH_COOKIE}=([^;]+)`))?.[1] || '').split('.');
+  if (url.searchParams.get('error')) return fail('Google sign-in was cancelled.');
+  const code = url.searchParams.get('code');
+  if (!state || !verifier || !nonce || !code || url.searchParams.get('state') !== state) return fail('Sign-in expired or was interrupted. Please try again.');
+  let claims;
+  try {
+    const r = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST', signal: AbortSignal.timeout(10_000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ code, client_id: GOOGLE_ID, client_secret: GOOGLE_SECRET, redirect_uri: googleRedirect(), grant_type: 'authorization_code', code_verifier: verifier }),
+    });
+    const tok = await r.json();
+    if (!r.ok || typeof tok.id_token !== 'string') throw new Error(tok.error || `token endpoint ${r.status}`);
+    // The ID token came straight from Google's token endpoint over TLS in this request (never from the
+    // browser), so per OpenID Connect Core 3.1.3.7 its signature need not be checked. Its claims still must be.
+    claims = JSON.parse(Buffer.from(tok.id_token.split('.')[1] || '', 'base64url').toString('utf8'));
+  } catch (e) {
+    console.warn('Google sign-in: token exchange failed:', e.message);
+    return fail('Could not complete sign-in with Google. Please try again.');
+  }
+  const valid = ['https://accounts.google.com', 'accounts.google.com'].includes(claims.iss) && claims.aud === GOOGLE_ID
+    && Number(claims.exp) * 1000 > Date.now() && claims.nonce === nonce;
+  if (!valid) return fail('Google sign-in could not be verified. Please try again.');
+  if (claims.email_verified !== true) return fail('Your Google email address is not verified.');
+  let session;
+  try { session = acct.googleLogin({ sub: claims.sub, email: claims.email, name: claims.name }); } catch (e) {
+    if (e instanceof acct.AuthError) return fail(e.message);
+    throw e;
+  }
+  res.writeHead(302, { Location: '/', 'Set-Cookie': [clear, acct.sessionCookie(session.token, secure)], 'Cache-Control': 'no-store' });
+  res.end();
+}
+
 // Account routes. Mutating requests must be JSON: browsers can't send that cross-site without a CORS
 // preflight (which we never allow), so together with SameSite=Lax cookies this blocks CSRF.
 async function handleAccount(req, res, url) {
@@ -401,7 +457,13 @@ async function handleAccount(req, res, url) {
   };
   const token = acct.tokenFrom(req);
   try {
-    if (url.pathname === '/api/auth/me' && req.method === 'GET') return json(200, { user: acct.userFor(token) });
+    if (url.pathname === '/api/auth/me' && req.method === 'GET') return json(200, { user: acct.userFor(token), google: googleOn() });
+    if (url.pathname.startsWith('/api/auth/google/') && req.method === 'GET') {
+      if (!googleOn()) throw new HttpError(404, 'Sign in with Google is not set up');
+      rateLimit(ip);
+      if (url.pathname === '/api/auth/google/start') return googleStart(res, secure);
+      if (url.pathname === '/api/auth/google/callback') return await googleCallback(req, res, url, secure);
+    }
     if (url.pathname === '/api/auth/signup' && req.method === 'POST') {
       const { user, token: t } = acct.signup(await body());
       return json(201, { user }, { 'Set-Cookie': acct.sessionCookie(t, secure) });

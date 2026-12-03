@@ -23,7 +23,15 @@ function open() {
       expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS workflows (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, json TEXT NOT NULL, updated INTEGER NOT NULL);
   `);
+  migrate(db);
   return db;
+}
+
+// Sign in with Google: the account's stable Google ID. Added to older databases in place; Google-only users
+// have empty salt/hash (no password).
+function migrate(d) {
+  if (!d.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'google_sub')) d.exec('ALTER TABLE users ADD COLUMN google_sub TEXT');
+  d.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub)');
 }
 
 export class AuthError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -75,9 +83,36 @@ export function login(input, ip) {
   throttle(key);
   const u = open().prepare('SELECT id, email, name, salt, hash FROM users WHERE email = ?').get(email);
   // Same work whether or not the email exists, so timing doesn't reveal which accounts exist.
-  const hash = scrypt(password, u?.salt ?? 'no-such-user-salt');
-  if (!u || !crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(u.hash, 'hex'))) { fail(key); throw new AuthError(401, 'Wrong email or password'); }
+  const hash = scrypt(password, u?.salt || 'no-such-user-salt');
+  // Google-only accounts have no password hash: same answer and timing as a wrong password.
+  if (!u || !u.hash || !crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(u.hash, 'hex'))) { fail(key); throw new AuthError(401, 'Wrong email or password'); }
   failures.delete(key);
+  return { user: { id: u.id, email: u.email, name: u.name }, token: newSession(u.id) };
+}
+
+// Sign in with Google, after the server has checked Google's ID token (verified email, our client ID, nonce).
+// The Google account is identified by `sub`, never by email. A first Google sign-in for an email that already
+// has a password account links the two, but password sign-ups never verified the email: whoever registered it
+// first may not own it. So linking drops the password and ends every existing session of that account.
+export function googleLogin({ sub, email, name }) {
+  sub = String(sub ?? '');
+  email = String(email ?? '').trim().toLowerCase();
+  if (!sub || sub.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new AuthError(400, 'Google did not return a usable account.');
+  name = String(name ?? '').trim().slice(0, 80) || email.split('@')[0].slice(0, 80);
+  const d = open();
+  let u = d.prepare('SELECT id, email, name FROM users WHERE google_sub = ?').get(sub);
+  if (!u) {
+    const existing = d.prepare('SELECT id, email, name, google_sub FROM users WHERE email = ?').get(email);
+    if (existing?.google_sub) throw new AuthError(409, 'This email is already linked to a different Google account.');
+    if (existing) {
+      d.prepare("UPDATE users SET google_sub = ?, salt = '', hash = '' WHERE id = ?").run(sub, existing.id);
+      d.prepare('DELETE FROM sessions WHERE user_id = ?').run(existing.id);
+      u = existing;
+    } else {
+      const r = d.prepare("INSERT INTO users (email, name, salt, hash, created, google_sub) VALUES (?, ?, '', '', ?, ?)").run(email, name, Date.now(), sub);
+      u = { id: Number(r.lastInsertRowid), email, name };
+    }
+  }
   return { user: { id: u.id, email: u.email, name: u.name }, token: newSession(u.id) };
 }
 
@@ -131,5 +166,28 @@ if (SELF_CHECK) {
   assert.equal(userFor(token), null);
   for (let i = 0; i < 10; i++) { try { login({ email: 'a@example.com', password: 'bad password' }, '9.9.9.9'); } catch { /* counting */ } }
   assert.throws(() => login({ email: 'a@example.com', password: 'correct horse' }, '9.9.9.9'), /Too many attempts/);
+
+  // Google: new user, same user again by sub, and no password login for Google-only accounts.
+  const g = googleLogin({ sub: 'g-1', email: 'Bee@Example.com', name: '' });
+  assert.equal(g.user.email, 'bee@example.com');
+  assert.equal(g.user.name, 'bee');
+  assert.equal(googleLogin({ sub: 'g-1', email: 'bee@example.com', name: 'Bee' }).user.id, g.user.id);
+  assert.throws(() => login({ email: 'bee@example.com', password: 'anything at all' }, '5.5.5.5'), /Wrong email or password/);
+  // Linking to a password account (possibly pre-registered by someone else): password dropped, old sessions ended.
+  const pre = signup({ email: 'cat@example.com', password: 'attacker pass', name: 'Cat' });
+  const linked = googleLogin({ sub: 'g-2', email: 'cat@example.com', name: 'Cat' });
+  assert.equal(linked.user.id, pre.user.id);
+  assert.equal(userFor(pre.token), null);
+  assert.throws(() => login({ email: 'cat@example.com', password: 'attacker pass' }, '6.6.6.6'), /Wrong email or password/);
+  assert.ok(userFor(linked.token));
+  assert.throws(() => googleLogin({ sub: 'g-3', email: 'cat@example.com', name: 'X' }), /different Google account/);
+  assert.throws(() => googleLogin({ sub: '', email: 'x@example.com' }), /usable account/);
+
+  // A database from before Google sign-in keeps its users and gains the column; running it twice is harmless.
+  const old = new DatabaseSync(':memory:');
+  old.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL); INSERT INTO users VALUES (1, 'old@example.com', 'Old', 's', 'h', 0)");
+  migrate(old);
+  migrate(old);
+  assert.deepEqual(old.prepare('SELECT email, google_sub FROM users').all().map((r) => ({ ...r })), [{ email: 'old@example.com', google_sub: null }]);
   console.log('accounts.mjs: all checks passed');
 }

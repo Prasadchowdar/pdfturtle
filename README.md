@@ -34,6 +34,8 @@ Or on a server with Node ≥ 22.13: install LibreOffice, Ghostscript and Chromiu
 | `PDFTURTLE_RATE` | `60` | Server requests per IP per 10 minutes |
 | `VITE_CONTACT_EMAIL` | unset | Build-time; shown on the Contact page |
 | `PDFTURTLE_SITE_URL` | unset | Your public address (`https://…`), used for canonical links and `sitemap.xml` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | "Continue with Google" (OAuth web client; redirect URI `<PDFTURTLE_SITE_URL>/api/auth/google/callback`). Needs `PDFTURTLE_SITE_URL`. Keep the secret out of the repo |
+| `PDFTURTLE_TRUST_PROXY` | unset | `1` behind a reverse proxy: rate limits use the client address from `X-Forwarded-For` |
 
 The server sends a strict Content-Security-Policy (only the app, jsDelivr for the OCR engine, Google Fonts), `nosniff`, no framing, gzip for text assets and one-year caching for fingerprinted assets. API requests are logged one line each. SIGTERM finishes requests in flight.
 
@@ -67,7 +69,7 @@ Colours, sizes, radii and shadows live in `:root` in `src/style.css`. The font s
 
 ## Before going public
 
-- **Licences.** This project is AGPL-3.0 (Ghostscript, used for compression and PDF/A, is AGPL too). The site footer links to this source code; keep that link pointing at the code actually deployed. MinerU (if added) has its own licence with extra conditions.
+- **Licences.** This project is AGPL-3.0 (Ghostscript, used for compression and PDF/A, is AGPL too). Every page links to this source code from the header (`SOURCE_URL` in `src/pages.js`); keep that link pointing at the code actually deployed. MinerU (if added) has its own licence with extra conditions.
 - **Legal pages** (`src/pages.js`) describe what the code does; have them reviewed.
 - **`/api/html`** blocks private addresses on every redirect hop, but a page's own subresources load inside Chrome, so give the server outbound access to the internet only.
 - **PDF/A** passes veraPDF 1.30.4 for 1b/2b/3b, except PDF/A-1b of files with transparency (PDF/A-1 bans it; the server tells the user to choose 2b).
