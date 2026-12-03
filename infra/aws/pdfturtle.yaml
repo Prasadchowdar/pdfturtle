@@ -22,8 +22,11 @@ Parameters:
     Type: Number
     Default: 25
   ImageId:
-    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+    # Pinned to the AMI the server was built from. An SSM "latest Ubuntu" parameter would be re-read on every
+    # stack update and replace the server (and its data) whenever Canonical publishes a new image.
+    # New server: look up /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id.
+    Type: AWS::EC2::Image::Id
+    Default: ami-0625bef1ea02ae20c
 
 Resources:
   KeyPair:

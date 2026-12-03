@@ -1,6 +1,7 @@
 # Run on the server from the project root:
-#   SITE_HOST=15-252-247-212.sslip.io docker compose -f infra/aws/compose.yaml up -d --build
-# SITE_HOST becomes pdfturtle.com once the domain points at the server's IP.
+#   git pull && docker compose -f infra/aws/compose.yaml up -d --build
+# SITE_HOST comes from infra/aws/.env on the server (SITE_HOST=pdfturtle.com). That file is gitignored, so a
+# `git pull` never changes the site address.
 services:
   app:
     build: ../..

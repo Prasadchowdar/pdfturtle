@@ -2,3 +2,12 @@
 	encode zstd gzip
 	reverse_proxy app:8080
 }
+
+# One canonical address: www and the old temporary address redirect to it, keeping the path.
+www.{$SITE_HOST} {
+	redir https://{$SITE_HOST}{uri} permanent
+}
+
+15-252-247-212.sslip.io {
+	redir https://{$SITE_HOST}{uri} permanent
+}
