@@ -39,6 +39,11 @@ test('a long account name never makes the phone page wider than the screen', asy
   await page.goto('/');
   await expect(page.locator('.acct-name .avatar')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.locator('.acct-name').click();
+  const box = await page.locator('.acct-menu .drop').boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
 test('every page fits a phone screen (no sideways scrolling)', async ({ page, request }) => {

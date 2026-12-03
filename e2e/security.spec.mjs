@@ -3,6 +3,21 @@ import { test, expect } from '@playwright/test';
 
 test.beforeEach(({}, info) => test.skip(info.project.name !== 'chromium', 'API tests run once'));
 
+// Held-open uploads count as in flight; past the cap the server answers 503 at once instead of buffering more.
+test('too many simultaneous uploads are refused, not buffered', async ({ baseURL }) => {
+  const http = await import('node:http');
+  const { hostname, port } = new URL(baseURL);
+  const open = (n) => Array.from({ length: n }, () => {
+    const r = http.request({ hostname, port, method: 'POST', path: '/api/compress', headers: { 'Content-Length': 50_000_000, 'Content-Type': 'application/pdf' } });
+    r.on('error', () => {}); r.write('%PDF-1.4'); return r;
+  });
+  const held = open(20); // PDFTURTLE_MAX_INFLIGHT in playwright.config.mjs
+  await new Promise((r) => setTimeout(r, 500));
+  const status = await new Promise((resolve) => { const [r] = open(1); r.on('response', (res) => { res.resume(); resolve(res.statusCode); }); });
+  held.forEach((r) => r.destroy());
+  expect(status).toBe(503);
+});
+
 const pdfText = async (buf) => {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), verbosity: 0 }).promise;

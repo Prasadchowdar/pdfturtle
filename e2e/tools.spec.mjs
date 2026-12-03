@@ -80,11 +80,14 @@ for (const [id, [files, setup]] of Object.entries(CASES)) {
     await page.goto(`/${id}`);
     await page.locator('input[type=file]').first().setInputFiles(files.map(F));
     await expect(page.locator('.go')).toBeEnabled();
+    const fits = async (where) => { if (mobile) expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${where} scrolls sideways`).toBeLessThanOrEqual(0); };
+    await fits('work view');
     if (setup) await setup(page);
     await page.locator('.go').click();
     await expect(page.locator('main.done, .side .err:not([hidden])').first()).toBeVisible({ timeout: 100_000 });
     const err = page.locator('.side .err:not([hidden])');
     expect(await err.count() ? await err.textContent() : null, 'tool error').toBeNull();
+    if (await page.locator('main.done').count()) await fits('result view');
     const dl = page.locator('main.done .bigbtn');
     if (await dl.count()) {
       const [d] = await Promise.all([page.waitForEvent('download'), dl.click()]);

@@ -286,6 +286,11 @@ async function egressProxy(page) {
   return proxy;
 }
 
+// Uploads are buffered in memory (up to 100 MB each), so cap how many conversions are in flight server-wide;
+// the per-IP rate limit alone would let one network open dozens at once and exhaust RAM.
+const MAX_INFLIGHT = Math.max(1, +process.env.PDFTURTLE_MAX_INFLIGHT || 6);
+let inflight = 0;
+
 async function readBody(req, limit = MAX_BYTES) {
   const chunks = [];
   let size = 0;
@@ -500,7 +505,7 @@ const server = http.createServer(async (req, res) => {
     const t0 = Date.now();
     res.on('finish', () => console.log(`${new Date().toISOString()} ${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - t0}ms`));
   }
-  let dir;
+  let dir, counted = false;
   try {
     if (url.pathname === '/api/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -524,6 +529,8 @@ const server = http.createServer(async (req, res) => {
       return await serveStatic(req, res, url.pathname);
     }
     if (req.method !== 'POST') throw new HttpError(405, 'Use POST');
+    if (inflight >= MAX_INFLIGHT) { res.setHeader('Retry-After', '30'); throw new HttpError(503, 'The server is busy right now. Please try again in a minute.'); }
+    inflight++; counted = true;
     const body = await readBody(req);
     if (!body.length && !url.searchParams.get('url')) throw new HttpError(400, 'Empty upload');
     dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pdfturtle-'));
@@ -533,10 +540,11 @@ const server = http.createServer(async (req, res) => {
     res.end(out);
   } catch (e) {
     const status = e.status || 500;
-    if (status === 500) console.error(e);
+    if (status === 500 && !req.destroyed) console.error(e); // a cancelled upload is not a server fault
     if (!res.headersSent) res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: e.message }));
   } finally {
+    if (counted) inflight--;
     if (dir) {
       try { await fs.rm(dir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* temp dir; OS cleans it eventually */ }
     }
