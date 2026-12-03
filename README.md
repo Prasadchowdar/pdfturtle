@@ -67,6 +67,8 @@ Colours, sizes, radii and shadows live in `:root` in `src/style.css`. The font s
 
 `infra/aws/pdfturtle.yaml` (CloudFormation: one ARM server, fixed IP, budget alert) and `infra/aws/compose.yaml` (the app plus Caddy for automatic HTTPS). Behind the proxy set `PDFTURTLE_TRUST_PROXY=1` so rate limits see real client addresses; never publish the app port directly when it is set.
 
+Security updates: `infra/aws/weekly-rebuild.sh` runs from cron on the server every Monday 03:30 IST (`30 22 * * 0` UTC). It rebuilds the image with `--pull --no-cache`, so Chromium, Ghostscript and LibreOffice get every Debian security fix, then swaps the containers. If a step fails, the running site is left as it is. Log: `~/weekly-rebuild.log`.
+
 ## Before going public
 
 - **Licences.** This project is AGPL-3.0 (Ghostscript, used for compression and PDF/A, is AGPL too). Every page links to this source code from the header (`SOURCE_URL` in `src/pages.js`); keep that link pointing at the code actually deployed. MinerU (if added) has its own licence with extra conditions.
