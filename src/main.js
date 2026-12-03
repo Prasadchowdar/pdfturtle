@@ -589,6 +589,32 @@ document.addEventListener('drop', (e) => {
   void addFiles([...e.dataTransfer.files]);
 });
 
+// Header menus: the button toggles, a tap outside or Escape closes, picking an item closes. (pointerdown for
+// "outside": iOS Safari sends no click for taps on plain page background.)
+const setMenu = (m, open) => {
+  m.classList.toggle('open', open);
+  m.classList.toggle('shut', !open);
+  m.querySelector(':scope > button')?.setAttribute('aria-expanded', String(open));
+};
+document.addEventListener('pointerdown', (e) => {
+  for (const m of document.querySelectorAll('.menu.open')) if (!m.contains(e.target)) setMenu(m, false);
+});
+document.addEventListener('click', (e) => {
+  const menu = e.target.closest?.('.menu');
+  for (const m of document.querySelectorAll('.menu.open')) if (m !== menu) setMenu(m, false);
+  if (!menu) return;
+  if (e.target.closest('.menu > button')) setMenu(menu, !menu.classList.contains('open'));
+  else if (e.target.closest('a')) setMenu(menu, false);
+});
+document.addEventListener('keydown', (e) => {
+  const m = e.key === 'Escape' && document.querySelector('.menu.open');
+  if (m) { setMenu(m, false); m.querySelector(':scope > button').focus(); }
+});
+// A click-closed menu stays closed under the mouse until the pointer leaves it.
+document.addEventListener('mouseover', (e) => {
+  for (const m of document.querySelectorAll('.menu.shut')) if (!m.contains(e.target)) m.classList.remove('shut');
+});
+
 // In-app links: plain left clicks on same-site paths route without a page load.
 document.addEventListener('click', (e) => {
   const a = e.target.closest?.('a[href^="/"]');

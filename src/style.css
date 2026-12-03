@@ -36,10 +36,16 @@ footer { padding: 24px 16px; text-align: center; color: var(--muted); font-size:
 .logo img { display: block; height: 36px; width: auto; }
 nav { display: flex; align-items: center; height: 100%; }
 nav > a, .menu > button { font-size: 12px; line-height: 18px; font-weight: 500; text-transform: uppercase; padding: 0 8px; margin: 0 4px; height: 60px; display: flex; align-items: center; background: none; border: 0; color: var(--ink-strong); }
-nav > a:hover, .menu:hover > button, .menu:focus-within > button { color: var(--brand); }
+nav > a:hover, .menu.open > button { color: var(--brand); }
 .menu { position: relative; }
 .drop { display: none; position: absolute; top: 60px; left: 0; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); border-radius: 0 0 12px 12px; padding: 24px; gap: 32px; }
-.menu:hover .drop, .menu:focus-within .drop { display: flex; }
+/* Opened by tap/click/Enter (.open, main.js). Hover only on real mouse devices: phones keep a tapped element
+   "hovered" and focused, which made a second tap unable to close the menu. .shut = just closed by a click. */
+.menu.open .drop { display: flex; }
+@media (hover: hover) and (pointer: fine) {
+  .menu:not(.shut):hover > button { color: var(--brand); }
+  .menu:not(.shut):hover .drop { display: flex; }
+}
 .drop.mega { position: fixed; left: 50%; transform: translateX(-50%); width: min(1180px, calc(100vw - 32px)); flex-wrap: wrap; }
 .drop .dh { margin: 0 0 12px; font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; }
 .drop > div { min-width: 170px; }

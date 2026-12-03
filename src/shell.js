@@ -22,10 +22,10 @@ export const headerHTML = () => `<header class="top">
     <a class="hide-sm" href="/merge-pdf">Merge PDF</a>
     <a class="hide-sm" href="/split-pdf">Split PDF</a>
     <a class="hide-sm" href="/compress-pdf">Compress PDF</a>
-    <div class="menu hide-sm"><button>Convert PDF ▾</button><div class="drop cols">
+    <div class="menu hide-sm"><button aria-expanded="false">Convert PDF ▾</button><div class="drop cols">
       <div><span class="dh">Convert to PDF</span>${CONVERT_TO.map(link).join('')}</div>
       <div><span class="dh">Convert from PDF</span>${CONVERT_FROM.map(link).join('')}</div></div></div>
-    <div class="menu"><button>All PDF tools ▾</button><div class="drop cols mega">
+    <div class="menu"><button aria-expanded="false">All PDF tools ▾</button><div class="drop cols mega">
       ${Object.entries(CATS).map(([k, c]) => `<div><span class="dh">${c.label}</span>${TOOLS.filter((t) => t.cat === k && !t.variant).map((t) => link(t.id)).join('')}</div>`).join('')}
     </div></div>
   </nav>

@@ -40,6 +40,24 @@ Projects: Chromium, Firefox, WebKit (Safari), Pixel 7 (Android Chrome), iPhone 1
 - `security.spec.mjs`: local-file and internal-address probes through HTML to PDF, private addresses in URL mode, unknown operations, damaged uploads, security headers, CSRF (form posts rejected), cookie flags (`HttpOnly`, `SameSite=Lax`, `Secure` in production), forged sessions, login throttling (429 after 10 failures).
 - `a11y.spec.mjs`: axe WCAG 2.1 A/AA on home, a tool, login, sign-up, workflows, pricing, and a tool with a file loaded.
 
+### Header menus (`menus.spec.mjs`)
+
+Menus: "All PDF tools" (every screen), "Convert PDF" (desktop), the account menu (signed in). Run with real taps on Pixel 7 and iPhone 14 and with the mouse and keyboard on desktop browsers. Found by the user on a phone (2026-12-03): menus opened by CSS hover/focus could not be closed by tapping the button again.
+
+| # | Case | Expected |
+|---|------|----------|
+| M1 | Tap the menu button | Menu opens; `aria-expanded="true"` |
+| M2 | Tap the same button again | Menu closes; `aria-expanded="false"` |
+| M3 | Tap anywhere outside the open menu | Menu closes |
+| M4 | Open one menu, then tap another menu's button | First closes, second opens; never two at once |
+| M5 | Tap a tool in the menu | That tool's page opens and no menu is left open |
+| M6 | Press Escape with a menu open | Menu closes and focus returns to its button |
+| M7 | Keyboard: Tab to the button, press Enter | Menu opens; Tab moves into its links |
+| M8 | Account menu: tap "My workflows" | Workflows page opens, menu closed |
+| M9 | Account menu: tap "Log out" | Signed out; header shows Log in / Sign up |
+| M10 | Desktop mouse: hover, then move away | Opens on hover, closes on leaving (unless opened by a click) |
+| M11 | Phone: open menu, scroll its list | The tool list scrolls and stays on screen |
+
 Not covered by e2e: Translate PDF (needs `ANTHROPIC_API_KEY` or Chrome's on-device translator), OCR in languages other than English, very large files (> 50 MB) in the browser.
 
 Also verified by hand: LibreOffice ignores `INCLUDETEXT`/`INCLUDEPICTURE` fields in RTF and does not load `file://` iframes from HTML disguised as `.doc`; uploads over 100 MB get 413; `..` paths can't leave `dist/`.
