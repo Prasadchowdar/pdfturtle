@@ -16,7 +16,7 @@ test('home puts privacy and open source up front; every page links the source co
 
 test('about page says who makes it', async ({ page }) => {
   await page.goto('/page/about');
-  await expect(page.locator('main')).toContainText('Nadella Vara Prasad');
+  await expect(page.locator('main')).toContainText('Prasad Nadella');
   await expect(page.locator('main')).toContainText('open source on GitHub');
 });
 

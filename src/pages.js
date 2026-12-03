@@ -6,7 +6,7 @@ const CONTACT = import.meta.env?.VITE_CONTACT_EMAIL || '';
 // AGPL-3.0 section 13: users of the public site must be offered the source of the version they are using.
 // Linked from the header on every page, the homepage trust strip and the About page.
 export const SOURCE_URL = 'https://github.com/Prasadchowdar/pdfturtle';
-const MAKER = 'Nadella Vara Prasad'; // shown on the About page
+const MAKER = 'Prasad Nadella'; // shown on the About page
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
