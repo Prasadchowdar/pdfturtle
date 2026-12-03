@@ -60,3 +60,9 @@ test('every page fits a phone screen (no sideways scrolling)', async ({ page, re
   }
   expect(wide).toEqual([]);
 });
+
+test('Contact page shows the support address, in the server HTML too', async ({ page, request }) => {
+  expect(await (await request.get('/page/contact')).text()).toContain('href="mailto:support@example.test"');
+  await page.goto('/page/contact');
+  await expect(page.locator('.page-body a[href="mailto:support@example.test"]')).toHaveText('support@example.test');
+});

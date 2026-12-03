@@ -2,7 +2,8 @@
 // The legal pages are a factual starting point; have them reviewed before running a public service.
 import { TOOLS, CATS, color } from './tools.js';
 
-const CONTACT = import.meta.env?.VITE_CONTACT_EMAIL || '';
+// Build-time in the browser bundle; the server's prerendered copy of the page reads the same variable at run time.
+const CONTACT = import.meta.env?.VITE_CONTACT_EMAIL || globalThis.process?.env?.VITE_CONTACT_EMAIL || '';
 // AGPL-3.0 section 13: users of the public site must be offered the source of the version they are using.
 // Linked from the header on every page, the homepage trust strip and the About page.
 export const SOURCE_URL = 'https://github.com/Prasadchowdar/pdfturtle';

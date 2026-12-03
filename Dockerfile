@@ -11,6 +11,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Support address on the Contact page: baked into the bundle and read by the server's prerender.
+ARG VITE_CONTACT_EMAIL=
+ENV VITE_CONTACT_EMAIL=$VITE_CONTACT_EMAIL
 RUN npx vite build && npm prune --omit=dev && mkdir -p /app/data && chown -R node:node /app/data
 
 ENV NODE_ENV=production \

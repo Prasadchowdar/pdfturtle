@@ -4,7 +4,10 @@
 # `git pull` never changes the site address.
 services:
   app:
-    build: ../..
+    build:
+      context: ../..
+      args:
+        VITE_CONTACT_EMAIL: ${CONTACT_EMAIL:-} # from infra/aws/.env, e.g. support@pdfturtle.com
     restart: unless-stopped
     environment:
       PDFTURTLE_SITE_URL: https://${SITE_HOST:?set SITE_HOST}

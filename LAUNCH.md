@@ -12,7 +12,7 @@ The code is tested (see `TESTING.md`). What's left needs your accounts, money or
 | 4 | **HTTPS** | Cookies are `Secure` in production, so plain HTTP logins won't work. | Use Caddy in front of the app (automatic Let's Encrypt certificates; 3-line config), or Cloudflare proxy. |
 | 5 | **Outbound firewall** | Defence in depth for HTML to PDF and LibreOffice: the server should only reach the public internet. | On the VM, block outbound traffic to `10/8`, `172.16/12`, `192.168/16`, `169.254/16`. |
 | 6 | **Legal pages reviewed** | Privacy, Terms and Cookies (`src/pages.js`) describe what the code does, but they were not written by a lawyer. India's DPDP Act 2023 applies once you collect accounts (emails). | Have them reviewed, and add the grievance officer contact. |
-| 7 | **Contact email** | Shown on the Contact page (`VITE_CONTACT_EMAIL`). | Create e.g. support@yourdomain. |
+| 7 | **Contact email** (done 2026-12-03: support@pdfturtle.com, Cloudflare Email Routing to the owner's Gmail; `CONTACT_EMAIL` in the server's `infra/aws/.env`) | Shown on the Contact page (`VITE_CONTACT_EMAIL`). | Create e.g. support@yourdomain. |
 | 8 | **Backups** | Accounts live in one SQLite file (`/app/data/pdfturtle.db`). | Turn on VM snapshots, or a daily copy of the file. |
 
 ## Optional at launch
