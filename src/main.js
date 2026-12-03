@@ -592,7 +592,7 @@ document.addEventListener('drop', (e) => {
 // In-app links: plain left clicks on same-site paths route without a page load.
 document.addEventListener('click', (e) => {
   const a = e.target.closest?.('a[href^="/"]');
-  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download')) return;
+  if (!a || a.getAttribute('href').startsWith('/api/') || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download')) return;
   e.preventDefault();
   if (a.getAttribute('href') !== location.pathname) go(a.getAttribute('href'));
   else route();

@@ -84,4 +84,8 @@ test('login page offers Google and shows its errors', async ({ page }) => {
   await expect(page.locator('.google-btn')).toBeVisible();
   await expect(page.locator('.google-btn')).toHaveAttribute('href', '/api/auth/google/start');
   await expect(page.locator('.auth-form .err')).toHaveText('Google sign-in was cancelled.');
+  // Clicking must leave the app for Google (the in-app router used to swallow /api/ links).
+  await page.route('https://accounts.google.com/**', (r) => r.fulfill({ body: 'google' }));
+  await page.locator('.google-btn').click();
+  await page.waitForURL(/^https:\/\/accounts\.google\.com\//);
 });
