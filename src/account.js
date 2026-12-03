@@ -60,8 +60,8 @@ export function accountHeader() {
   const box = h('<div class="acct"></div>');
   const draw = (user) => {
     box.replaceChildren(user
-      ? h(`<div class="menu acct-menu"><button class="acct-name" title="${esc(user.email)}"><span class="avatar">${esc(user.name.slice(0, 1).toUpperCase())}</span>${esc(user.name)} ▾</button>
-          <div class="drop"><div><span class="dh">${esc(user.email)}</span><a href="/workflows">My workflows</a><a href="#" data-logout>Log out</a></div></div></div>`)
+      ? h(`<div class="menu acct-menu"><button class="acct-name" title="${esc(user.email)}" aria-label="Account: ${esc(user.name)}"><span class="avatar">${esc(user.name.slice(0, 1).toUpperCase())}</span><span class="acct-label">${esc(user.name)}</span> ▾</button>
+          <div class="drop"><div><span class="dh">${esc(user.name)}<br>${esc(user.email)}</span><a href="/workflows">My workflows</a><a href="#" data-logout>Log out</a></div></div></div>`)
       : h('<div class="acct-btns"><a class="acct-login" href="/login">Log in</a><a class="acct-signup" href="/signup">Sign up</a></div>'));
     box.querySelector('[data-logout]')?.addEventListener('click', (e) => { e.preventDefault(); void logout(); });
   };

@@ -31,3 +31,12 @@ test('workflows page offers two examples; "Use this" saves one ready to run', as
   await expect(page.locator('.wf-list').first().locator('.wf-run')).toHaveCount(1);
   await expect(page.locator('.wf-examples .wf-item')).toHaveCount(1); // the used example isn't offered again
 });
+
+test('a long account name never makes the phone page wider than the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  const r = await page.request.post('/api/auth/signup', { data: { name: 'NADELLA N V S DURGA VARAPRASAD LONGNAME', email: `long${Date.now()}@example.com`, password: 'long-name-pass-1' } });
+  expect(r.status()).toBe(201);
+  await page.goto('/');
+  await expect(page.locator('.acct-name .avatar')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
