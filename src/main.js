@@ -496,7 +496,7 @@ function doneView(res) {
   const main = h(`<main class="done"><h1>${esc(t.done)}</h1><div class="dlrow"><button class="back" title="Back">←</button></div></main>`);
   main.querySelector('.back').onclick = workView;
   if (files.length) {
-    const label = files.length > 1 ? 'Download files (ZIP)' : `Download ${files[0].name.split('.').pop().toUpperCase()}`;
+    const label = files.length > 1 ? 'Download files (ZIP)' : `Download ${esc(files[0].name.split('.').pop().toUpperCase())}`;
     const btn = h(`<button class="bigbtn">⬇ ${label}</button>`);
     btn.onclick = () => void download(files, `pdfturtle_${t.id}.zip`);
     main.querySelector('.dlrow').append(btn);

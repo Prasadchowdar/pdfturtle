@@ -134,7 +134,7 @@ const ops = {
     await fs.writeFile(input, body);
     await fs.writeFile(def, PDFA_DEF);
     try {
-      await ghostscript(input, out, ['-dPDFA=' + level, '-dBATCH', '-dNOPAUSE', '-dQUIET', '-dPDFACompatibilityPolicy=1',
+      await ghostscript(input, out, ['-dPDFA=' + level, '-dBATCH', '-dNOPAUSE', '-dQUIET', '-dSAFER', '-dPDFACompatibilityPolicy=1',
         '-sColorConversionStrategy=RGB', '-sDEVICE=pdfwrite', def]);
     } catch (e) {
       // Seen with the WASM build: PDF/A-1 conversion crashes on transparent content (opacity, alpha images),
@@ -286,12 +286,12 @@ async function egressProxy(page) {
   return proxy;
 }
 
-async function readBody(req) {
+async function readBody(req, limit = MAX_BYTES) {
   const chunks = [];
   let size = 0;
   for await (const c of req) {
     size += c.length;
-    if (size > MAX_BYTES) throw new HttpError(413, 'File is larger than 100 MB');
+    if (size > limit) throw new HttpError(413, limit === MAX_BYTES ? 'File is larger than 100 MB' : 'Request is too large');
     chunks.push(c);
   }
   return Buffer.concat(chunks);
@@ -453,7 +453,9 @@ async function handleAccount(req, res, url) {
   const ip = clientIp(req);
   const body = async () => {
     if (!/^application\/json/i.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Send JSON');
-    try { return JSON.parse((await readBody(req)).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Invalid JSON'); }
+    // Account requests are small JSON; never buffer an upload-sized body for them.
+    const raw = await readBody(req, 512 * 1024);
+    try { return JSON.parse(raw.toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Invalid JSON'); }
   };
   const token = acct.tokenFrom(req);
   try {
@@ -465,10 +467,12 @@ async function handleAccount(req, res, url) {
       if (url.pathname === '/api/auth/google/callback') return await googleCallback(req, res, url, secure);
     }
     if (url.pathname === '/api/auth/signup' && req.method === 'POST') {
+      rateLimit(ip); // also caps account creation per network
       const { user, token: t } = acct.signup(await body());
       return json(201, { user }, { 'Set-Cookie': acct.sessionCookie(t, secure) });
     }
     if (url.pathname === '/api/auth/login' && req.method === 'POST') {
+      rateLimit(ip); // per-network cap on top of the per-email throttle (password spraying)
       const { user, token: t } = acct.login(await body(), ip);
       return json(200, { user }, { 'Set-Cookie': acct.sessionCookie(t, secure) });
     }

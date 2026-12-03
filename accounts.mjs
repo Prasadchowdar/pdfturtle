@@ -61,6 +61,7 @@ function validate({ email, password, name }, signup) {
 
 function newSession(userId) {
   const token = crypto.randomBytes(32).toString('base64url');
+  open().prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
   open().prepare('INSERT INTO sessions (token_hash, user_id, expires) VALUES (?, ?, ?)').run(sha256(token), userId, Date.now() + SESSION_DAYS * 86400_000);
   return token;
 }

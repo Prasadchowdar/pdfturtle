@@ -53,6 +53,9 @@ test('accounts: CSRF, cookies, throttling', async ({ request }) => {
   const codes = [];
   for (let i = 0; i < 11; i++) codes.push((await request.post('/api/auth/login', { data: { email, password: `wrongpass${i}` } })).status());
   expect(codes.at(-1)).toBe(429);
+  // Account requests are small: a huge body is refused instead of being buffered (memory exhaustion).
+  const big = await request.post('/api/auth/login', { data: { email, password: 'x'.repeat(600 * 1024) } });
+  expect(big.status()).toBe(413);
 });
 
 test('sign in with Google: PKCE redirect, forged or cancelled callbacks rejected', async ({ request }) => {

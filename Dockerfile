@@ -1,7 +1,8 @@
 # PDFturtle: site + API with every engine (LibreOffice, Ghostscript, Chromium, Noto fonts for Office files).
 FROM node:22-bookworm-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# upgrade: base-image security fixes too. Rebuild with --pull --no-cache now and then to pick up new ones.
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
       libreoffice-writer libreoffice-calc libreoffice-impress ghostscript chromium \
       fonts-noto-core fonts-noto-cjk fonts-noto-ui-core ca-certificates \
     && rm -rf /var/lib/apt/lists/*

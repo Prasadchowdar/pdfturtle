@@ -321,3 +321,5 @@ nav > a, .menu > button { white-space: nowrap; }
   /* Phones: the avatar alone; a long name would push the page wider than the screen. Full name is in the menu. */
   .acct-label { display: none; }
 }
+/* Fill the column but never exceed it: as shrink-to-fit flex items, a wide table or code block widened the page on phones. */
+.page-body, .tool-info { width: 100%; box-sizing: border-box; }

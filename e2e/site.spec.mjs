@@ -40,3 +40,18 @@ test('a long account name never makes the phone page wider than the screen', asy
   await expect(page.locator('.acct-name .avatar')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test('every page fits a phone screen (no sideways scrolling)', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const xml = await (await request.get('/sitemap.xml')).text();
+  const paths = [...xml.matchAll(/<loc>[^<]*?(\/[^<]*)<\/loc>/g)].map((m) => new URL(m[1], 'http://x').pathname);
+  expect(paths.length).toBeGreaterThan(40);
+  const wide = [];
+  for (const p of [...paths, '/login', '/signup', '/workflows']) {
+    await page.goto(p);
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    if (w > 360) wide.push(`${p} (${w}px)`);
+  }
+  expect(wide).toEqual([]);
+});
