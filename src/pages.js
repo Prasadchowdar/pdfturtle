@@ -53,7 +53,7 @@ npm start          # builds the site and serves it with the API on port 5179</co
     <p><b>Files.</b> ${BROWSER} ${SERVER} We do not keep copies.</p>
     <p><b>AI tools.</b> If the server has AI enabled and you use the Summarizer or Translate, the text of that document is sent to Anthropic to produce the result, under Anthropic's commercial terms.</p>
     <p><b>Accounts.</b> If you create an account we store your name, email address, a hash of your password, your login sessions and your saved workflows. Delete requests go to the contact address below.</p>
-    <p><b>Sign in with Google.</b> If you choose "Continue with Google", Google tells us your name, your verified email address and your Google account ID, and we store them with your account instead of a password. We don't receive your Google password, contacts, files or anything else. If an account with the same email already existed, signing in with Google links to it and removes its password.</p>
+    <p><b>Sign in with Google.</b> If you choose "Continue with Google", Google shares your basic profile (name, verified email address, Google account ID and profile picture link) with us. We store only your name, email address and Google account ID, with your account, instead of a password. We never receive your Google password, contacts or files. If an account with the same email already existed, signing in with Google links to it and removes its password.</p>
     <p><b>Analytics.</b> PDFturtle uses no analytics, advertising or tracking.</p>`],
   terms: ['Terms & conditions', `
     <p>PDFturtle is provided free of charge and "as is", without warranties. You are responsible for the documents you process and for having the right to process them.</p>
@@ -65,7 +65,7 @@ npm start          # builds the site and serves it with the API on port 5179</co
     <p>Your saved workflows and settings are kept in your browser's local storage.</p>`],
   about: ['About us', `<p class="lead">PDFturtle makes everyday PDF work fast and private: one place for every PDF tool, built to keep documents on your own device whenever possible and to handle every language properly.</p>
     <h2>Who makes it</h2>
-    <p>PDFturtle is built and run by <b>${esc(MAKER)}</b>, a developer in India. I started it because the PDFs people handle every day (certificates, mark sheets, ID proofs, bank statements) are exactly the files you shouldn't have to upload to a stranger's server just to merge or shrink them.</p>
+    <p>PDFturtle is built and run by <b>${esc(MAKER)}</b>, a developer in India.</p>
     <h2>Why you can trust it with sensitive files</h2>
     <ul><li><b>Most tools never upload anything.</b> Merging, splitting, rotating, signing, watermarking, editing, OCR and many more run entirely in your browser.</li>
     <li><b>The few server tools delete your file at once.</b> Office conversions, PDF/A, text-keeping compression and web pages to PDF run on our server, in a temporary folder that is deleted as soon as your result is sent back. See <a href="/page/security">Security</a>.</li>
