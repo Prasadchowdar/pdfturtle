@@ -24,6 +24,14 @@ test('server HTML has per-page title, description and robots', async ({ request 
   expect((await request.get('/%E0%A4%A')).status()).toBe(400);
 });
 
+test('IndexNow key file is served as plain text; other .txt names are not', async ({ request }) => {
+  const r = await request.get('/e2eindexnowkey0123456789abcdef.txt');
+  expect(r.status()).toBe(200);
+  expect(r.headers()['content-type']).toContain('text/plain');
+  expect(await r.text()).toBe('e2eindexnowkey0123456789abcdef');
+  expect((await request.get('/wrongkey0123456789abcdef0000.txt')).status()).toBe(404);
+});
+
 test('sitemap and robots', async ({ request }) => {
   const sm = await (await request.get('/sitemap.xml')).text();
   expect(sm).toContain('<loc>http://localhost:5181/compress-pdf</loc>');

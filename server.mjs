@@ -395,6 +395,28 @@ ${indexablePaths().map((p) => `  <url><loc>${escHtml(base + p)}</loc></url>`).jo
   res.end(body);
 }
 
+// IndexNow tells Bing (and the ChatGPT search, Copilot and DuckDuckGo results built on it) about every page.
+// The key is public by design: served at /<key>.txt so the search engine can check the site is ours.
+const INDEXNOW_KEY = /^[A-Za-z0-9-]{8,128}$/.test(process.env.PDFTURTLE_INDEXNOW_KEY || '') ? process.env.PDFTURTLE_INDEXNOW_KEY : '';
+// Once per new build (weekly rebuilds of the same code send nothing), and only on a real https site.
+async function indexNowOnce() {
+  if (!INDEXNOW_KEY || !SITE_URL.startsWith('https://')) return;
+  try {
+    const urls = indexablePaths().map((p) => SITE_URL + p);
+    const build = crypto.createHash('sha256').update(await fs.readFile(path.join(DIST, 'index.html'))).update(urls.join('\n')).digest('hex');
+    const stamp = path.join(path.dirname(process.env.PDFTURTLE_DB || path.join(process.cwd(), 'data', 'x')), 'indexnow-sent');
+    if (existsSync(stamp) && (await fs.readFile(stamp, 'utf8')) === build) return;
+    const r = await fetch('https://api.indexnow.org/indexnow', {
+      method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({ host: new URL(SITE_URL).host, key: INDEXNOW_KEY, keyLocation: `${SITE_URL}/${INDEXNOW_KEY}.txt`, urlList: urls }),
+    });
+    console.log(`IndexNow: sent ${urls.length} pages, HTTP ${r.status}`);
+    if (r.ok) await fs.writeFile(stamp, build);
+  } catch (e) {
+    console.error('IndexNow failed:', e.message);
+  }
+}
+
 // Sign in with Google: OpenID Connect authorization code flow with PKCE, no libraries. Enabled only when
 // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and PDFTURTLE_SITE_URL are set; the redirect URI is built from the
 // site URL, never from the Host header, and must match the one registered in Google Cloud exactly.
@@ -526,6 +548,7 @@ const server = http.createServer(async (req, res) => {
     if (!op) {
       if (url.pathname.startsWith('/api/')) throw new HttpError(404, 'Unknown operation');
       if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') return seoFile(req, res, url.pathname);
+      if (INDEXNOW_KEY && url.pathname === `/${INDEXNOW_KEY}.txt`) { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(INDEXNOW_KEY); }
       return await serveStatic(req, res, url.pathname);
     }
     if (req.method !== 'POST') throw new HttpError(405, 'Use POST');
@@ -557,7 +580,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     process.exit(1);
   }
   server.requestTimeout = TIMEOUT + 60_000;
-  server.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log(`PDFturtle server on http://localhost:${PORT}`, { ...engines(), ai: ai.aiEnabled() }));
+  server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
+    console.log(`PDFturtle server on http://localhost:${PORT}`, { ...engines(), ai: ai.aiEnabled() });
+    void indexNowOnce();
+  });
   // Finish requests in flight on shutdown (systemd, Docker, PaaS send SIGTERM).
   for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { console.log(`${sig}: shutting down`); server.close(() => process.exit(0)); setTimeout(() => process.exit(1), 30_000).unref(); });
 }

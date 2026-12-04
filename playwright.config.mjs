@@ -24,7 +24,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     timeout: 240_000,
     reuseExistingServer: false,
-    env: { NODE_ENV: 'production', PORT: String(PORT), PDFTURTLE_RATE: '100000', PDFTURTLE_MAX_INFLIGHT: '20', VITE_CONTACT_EMAIL: 'support@example.test', PDFTURTLE_DB: path.join(os.tmpdir(), `pdfturtle-e2e-${Date.now()}.db`),
+    env: { NODE_ENV: 'production', PORT: String(PORT), PDFTURTLE_RATE: '100000', PDFTURTLE_MAX_INFLIGHT: '20', VITE_CONTACT_EMAIL: 'support@example.test', PDFTURTLE_INDEXNOW_KEY: 'e2eindexnowkey0123456789abcdef', // http site: never pings
+ PDFTURTLE_DB: path.join(os.tmpdir(), `pdfturtle-e2e-${Date.now()}.db`),
       // Fake Google client: tests only check our side of the flow, never a real Google sign-in.
       PDFTURTLE_SITE_URL: `http://localhost:${PORT}`, GOOGLE_CLIENT_ID: 'e2e-client.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'e2e-secret' },
   },
