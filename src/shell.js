@@ -1,6 +1,6 @@
 // Page markup as HTML strings, shared by the browser (main.js builds the live page from these) and the server
 // (prerendered into index.html so crawlers that don't run JavaScript still see real content). No DOM here.
-import { TOOLS, CATS, color, SIZE_PAGES } from './tools.js';
+import { TOOLS, CATS, color, SIZE_PAGES, EXAM_PAGES } from './tools.js';
 import { TOOL_CONTENT } from './content.js';
 import { pageHTML, SOURCE_URL } from './pages.js';
 import { workflowCard } from './workflows.js';
@@ -89,12 +89,20 @@ export function toolInfoHTML(t) {
   const related = TOOLS.filter((x) => x.cat === t.cat && x.id !== t.id && !x.unavailable && !x.variant).slice(0, 6);
   // Compress pages link every size page (and each size page its siblings).
   const sizes = t.id.startsWith('compress-pdf') ? SIZE_PAGES.map(([, slug]) => `compress-pdf-to-${slug}`).filter((id) => id !== t.id) : [];
+  const exams = t.id.startsWith('compress-pdf') ? EXAM_PAGES.map(([slug]) => `compress-pdf-for-${slug}`).filter((id) => id !== t.id) : [];
+  const L = c.limits;
   return `<section class="tool-info">
   <h2>${esc(howTo(t))}</h2><ol>${c.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
   <h2>About ${esc(t.name)}</h2>${c.about.map((p) => `<p>${esc(p)}</p>`).join('')}
+  ${L ? `<h2>${esc(L.title)}</h2>
+  <div class="results-wrap"><table class="results"><thead><tr><th>Document</th><th>Format</th><th>Size</th></tr></thead><tbody>
+  ${L.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>
+  <p class="results-note">Source: <a href="${esc(L.source[1])}" rel="noopener nofollow">${esc(L.source[0])}</a>, checked on ${esc(L.checked)}. ${esc(L.note)}</p>` : ''}
   ${testedHTML(t, c)}
   ${c.tips ? `<h2>${esc(c.tipsTitle || 'Tips')}</h2><ul>${c.tips.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
   ${sizes.length ? `<h2>Compress a PDF to a specific size</h2><div class="chips">${sizes.map(link).join('')}</div>` : ''}
+  ${exams.length ? `<h2>Compress a PDF for an exam form</h2><div class="chips">${exams.map(link).join('')}</div>` : ''}
   ${related.length ? `<h2>Related tools</h2><div class="chips">${related.map((x) => link(x.id)).join('')}</div>` : ''}
 </section>`;
 }

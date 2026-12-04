@@ -186,6 +186,19 @@ export async function compressTo(bytes, target, progress = () => {}) {
   return { bytes: best, fits: true, method: gray ? 'images-gray' : 'images', dpi };
 }
 
+// Grow a PDF to at least `min` bytes with unused streams of spaces, for portals that also reject small files
+// (NTA: 50 kb). Pages and their content are untouched; readers ignore objects nothing refers to.
+export async function padTo(bytes, min) {
+  if (bytes.length >= min) return bytes;
+  const doc = await load(bytes);
+  let out = bytes;
+  while (out.length < min) {
+    doc.context.register(doc.context.stream(new Uint8Array(min - out.length + 256).fill(32)));
+    out = await doc.save();
+  }
+  return out;
+}
+
 // Whether any of the first pages has real text (a scan usually has none).
 async function hasText(pdf) {
   for (let n = 1; n <= Math.min(pdf.numPages, 3); n++) {

@@ -93,15 +93,20 @@ export const TOOLS = [
 
   { id: 'compress-pdf-to-size', cat: 'optimize', glyph: '⤓', name: 'Compress PDF to size', desc: 'Shrink a PDF under an exact size limit, like 100 KB or 200 KB, for online application forms and portals.',
     accept: PDF, multi: true, btn: 'Compress to size', done: 'Your PDFs fit the size limit!',
-    note: 'Sizes count 1 KB as 1,000 bytes, so the file passes portals that count either way.',
-    options: [{ key: 'target', label: 'Maximum file size', type: 'select', def: '200', choices: [['50', '50 KB'], ['100', '100 KB'], ['150', '150 KB'], ['200', '200 KB'], ['300', '300 KB'], ['500', '500 KB'], ['1000', '1 MB'], ['2000', '2 MB']] }],
+    note: 'The maximum counts 1 KB as 1,000 bytes and the minimum as 1,024, so the file passes portals that count either way.',
+    options: [{ key: 'target', label: 'Maximum file size', type: 'select', def: '200', choices: [['50', '50 KB'], ['100', '100 KB'], ['150', '150 KB'], ['200', '200 KB'], ['300', '300 KB'], ['500', '500 KB'], ['1000', '1 MB'], ['2000', '2 MB']] },
+      { key: 'min', label: 'Minimum file size', type: 'select', def: '0', choices: [['0', 'No minimum'], ['10', '10 KB'], ['20', '20 KB'], ['50', '50 KB'], ['100', '100 KB']] }],
     run: async (ctx) => {
-      const target = +ctx.opts.target * 1000, files = [], notes = [];
+      const target = +ctx.opts.target * 1000, min = +ctx.opts.min ? +ctx.opts.min * 1024 + 512 : 0, files = [], notes = [];
+      if (min >= target - 2048) throw new Error('Choose a minimum size that is smaller than the maximum.');
       for (const f of ctx.files) {
         const res = await r.compressTo(f.bytes, target, ctx.progress);
+        const padded = res.fits && res.bytes.length < min;
+        if (padded) res.bytes = await r.padTo(res.bytes, min);
         files.push({ name: `${base(f.name)}_${ctx.opts.target}kb.pdf`, bytes: res.bytes, type: 'application/pdf', saved: [f.bytes.length, res.bytes.length] });
         const kb = Math.ceil(res.bytes.length / 1000);
-        if (!res.fits) notes.push(`${f.name}: the smallest possible is ${kb} KB, above the ${ctx.opts.target} KB limit. Remove pages you don't need (Remove pages) or split it into parts, then try again.`);
+        if (padded) notes.push(`${f.name}: ${kb} KB. It was under the ${ctx.opts.min} KB minimum, so empty padding was added to the file; the pages are unchanged.`);
+        else if (!res.fits) notes.push(`${f.name}: the smallest possible is ${kb} KB, above the ${ctx.opts.target} KB limit. Remove pages you don't need (Remove pages) or split it into parts, then try again.`);
         else if (res.method.startsWith('images')) notes.push(`${f.name}: ${kb} KB. To fit, pages were saved as images${res.method === 'images-gray' ? ' in grayscale' : ''}, so text is no longer selectable. Check it is still readable before you upload it.`);
         else notes.push(`${f.name}: ${kb} KB${res.method === 'unchanged' ? ', already under the limit' : ', text still selectable'}.`);
       }
@@ -366,13 +371,20 @@ export const TOOLS = [
 // Library internals ("Expected instance of PDFDict", "x is not a function", ...) mean a damaged file; say so.
 // Landing pages for common upload limits: the same tool with the size preset. `variant` keeps them out of
 // menus and the home grid; they're reached from the Compress pages, search and the sitemap.
+export const EXAM_PAGES = [['neet', 'NEET', 50, 300], ['jee-main', 'JEE Main', 50, 300], ['cuet', 'CUET', 50, 300]];
 export const SIZE_PAGES = [['50', '50kb', '50KB'], ['100', '100kb', '100KB'], ['200', '200kb', '200KB'], ['300', '300kb', '300KB'], ['500', '500kb', '500KB'], ['1000', '1mb', '1MB']];
 {
   const sized = TOOLS.find((t) => t.id === 'compress-pdf-to-size');
   for (const [kb, slug, label] of SIZE_PAGES) {
     TOOLS.push({ ...sized, id: `compress-pdf-to-${slug}`, name: `Compress PDF to ${label}`, variant: true,
       desc: `Make your PDF smaller than ${label.replace(/(\d)([KM]B)/, '$1 $2')} to meet upload limits on application forms and portals. Free and private.`,
-      options: sized.options.map((o) => ({ ...o, def: kb })) });
+      options: sized.options.map((o) => (o.key === 'target' ? { ...o, def: kb } : o)) });
+  }
+  // Exam forms: the size range from the official bulletin preset (facts and sources in content.js EXAM_LIMITS).
+  for (const [slug, exam, min, max] of EXAM_PAGES) {
+    TOOLS.push({ ...sized, id: `compress-pdf-for-${slug}`, name: `Compress PDF for ${exam}`, variant: true,
+      desc: `Get your ${exam} certificate PDFs between ${min} KB and ${max} KB, the size the application form accepts. Free, and private.`,
+      options: sized.options.map((o) => ({ ...o, def: o.key === 'target' ? String(max) : String(min) })) });
   }
 }
 

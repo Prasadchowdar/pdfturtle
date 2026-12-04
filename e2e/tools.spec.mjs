@@ -120,6 +120,26 @@ test('compress to 100 KB: a heavy scan comes out under 100,000 bytes', async ({ 
   console.log(`[${info.project.name}] compress-to-100kb: ${Math.round(input / 1000)} KB -> ${(bytes.length / 1000).toFixed(1)} KB in ${secs.toFixed(1)} s`);
 });
 
+test('NEET page: a PDF under the 50 KB minimum is padded into the 50-300 KB range, pages unchanged', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium' && info.project.name !== 'mobile-safari', 'one desktop, one phone');
+  const input = fs.readFileSync(F('a.pdf'));
+  expect(input.length).toBeLessThan(50 * 1024);
+  await page.goto('/compress-pdf-for-neet');
+  await expect(page.locator('h1')).toHaveText('Compress PDF for NEET');
+  await page.locator('input[type=file]').first().setInputFiles(F('a.pdf'));
+  await page.locator('.go').click();
+  await expect(page.locator('main.done .textout')).toContainText('padding', { timeout: 60_000 });
+  const [d] = await Promise.all([page.waitForEvent('download'), page.locator('main.done .bigbtn').click()]);
+  const out = path.join(info.outputDir, d.suggestedFilename());
+  await d.saveAs(out);
+  const bytes = fs.readFileSync(out);
+  expect(bytes.length).toBeGreaterThan(50 * 1024);
+  expect(bytes.length).toBeLessThanOrEqual(300_000);
+  const [a, b] = await Promise.all([PDFDocument.load(input), PDFDocument.load(bytes)]);
+  expect(b.getPageCount()).toBe(a.getPageCount());
+  expect(b.getPage(0).getSize()).toEqual(a.getPage(0).getSize());
+});
+
 test('damaged PDF gets a helpful message, not a library error', async ({ page }) => {
   await page.goto('/rotate-pdf');
   await page.locator('input[type=file]').first().setInputFiles(F('damaged.pdf'));

@@ -24,6 +24,17 @@ test('server HTML has per-page title, description and robots', async ({ request 
   expect((await request.get('/%E0%A4%A')).status()).toBe(400);
 });
 
+test('exam pages: own title, official limits table with source, in the sitemap, linked from Compress PDF', async ({ request }) => {
+  const neet = await (await request.get('/compress-pdf-for-neet')).text();
+  expect(neet).toContain('<title>Compress PDF for NEET UG: certificates between 50 KB and 300 KB · PDFturtle</title>');
+  expect(neet).toContain('<h2>What the NEET (UG) form asks for</h2>');
+  expect(neet).toContain('<td>Category certificate (if applicable)</td><td>PDF</td><td>50 kb to 300 kb</td>');
+  expect(neet).toContain('href="https://cdnbbsr.s3waas.gov.in/');
+  const sm = await (await request.get('/sitemap.xml')).text();
+  for (const slug of ['neet', 'jee-main', 'cuet']) expect(sm).toContain(`/compress-pdf-for-${slug}</loc>`);
+  expect(await (await request.get('/compress-pdf')).text()).toContain('href="/compress-pdf-for-jee-main"');
+});
+
 test('IndexNow key file is served as plain text; other .txt names are not', async ({ request }) => {
   const r = await request.get('/e2eindexnowkey0123456789abcdef.txt');
   expect(r.status()).toBe(200);

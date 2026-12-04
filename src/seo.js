@@ -21,7 +21,7 @@ export function metaFor(pathname) {
   try { id = decodeURIComponent(pathname).replace(/^\/+|\/+$/g, ''); } catch { return null; } // malformed %-escape
   if (!id) return { ...HOME, path: '/', index: true, kind: 'home' };
   const t = TOOLS.find((x) => x.id === id);
-  if (t) return { title: `${t.name} online, free · PDFturtle`, description: TOOL_CONTENT[t.id]?.meta || t.desc, path: `/${id}`, index: !t.unavailable, kind: 'tool', tool: t };
+  if (t) return { title: TOOL_CONTENT[t.id]?.title ? `${TOOL_CONTENT[t.id].title} · PDFturtle` : `${t.name} online, free · PDFturtle`, description: TOOL_CONTENT[t.id]?.meta || t.desc, path: `/${id}`, index: !t.unavailable, kind: 'tool', tool: t };
   const slug = id.startsWith('page/') ? id.slice(5) : id;
   if ((id.startsWith('page/') && PAGE_TITLES[slug]) || id === 'workflows') {
     const [title, description] = PAGE_META[slug] || [`${PAGE_TITLES[slug]} · PDFturtle`, HOME.description];
