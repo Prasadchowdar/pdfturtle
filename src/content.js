@@ -112,11 +112,13 @@ export const TOOL_CONTENT = {
     tips: ['Use Merge PDF to join the documents in the order the form lists them, then compress the merged file.', 'Rotate sideways pages first with Organize PDF; reviewers notice.', 'Name the file clearly, for example with your application number, if the portal shows file names.'],
   },
   'compress-pdf-to-500kb': {
-    meta: 'Compress a PDF to under 500 KB for portals and email systems with a 500 KB limit. Multi-page scans stay readable. Free and processed privately.',
+    title: 'Compress PDF to 500KB: extreme compression, free',
+    meta: 'Compress a PDF to under 500 KB for portals and email systems with a 500 KB limit. Extreme compression only when the file needs it, so scans stay readable. Free and private.',
     steps: ['Select or drop your PDF.', '500 KB is already selected.', 'Press Compress to size and download.'],
     about: [
       'At 500 KB, multi-page scanned documents such as a full set of mark sheets, a rent agreement or bank statements usually fit at good readability, and most typed documents need no compression at all.',
       'PDFturtle searches for the highest quality that still fits, so a 500 KB limit gives sharper pages than a 100 KB one from the same file.',
+      'There is no extreme setting to choose. If gentle compression is not enough, PDFturtle goes as far as needed by itself: lower image resolution, then pages saved as images, then grayscale. It stops at the first step that fits under 500 KB, and tells you if it had to save pages as images.',
     ],
     tested: 'At 500 KB the mark sheet came out at 460 KB with images kept at up to 150 DPI, and in the image below it looks almost identical to the original; with a 100 KB limit the same file had to drop to 84 DPI. The phone photos landed at 272 KB, the same as with a 300 KB limit, because the next quality step up would not have fit.',
     tipsTitle: 'Large scans',

@@ -33,6 +33,7 @@ test('exam pages: own title, official limits table with source, in the sitemap, 
   const sm = await (await request.get('/sitemap.xml')).text();
   for (const slug of ['neet', 'jee-main', 'cuet']) expect(sm).toContain(`/compress-pdf-for-${slug}</loc>`);
   expect(await (await request.get('/compress-pdf')).text()).toContain('href="/compress-pdf-for-jee-main"');
+  expect(await (await request.get('/compress-pdf-to-500kb')).text()).toContain('<title>Compress PDF to 500KB: extreme compression, free · PDFturtle</title>');
 });
 
 test('IndexNow key file is served as plain text; other .txt names are not', async ({ request }) => {
