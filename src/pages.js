@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
 const BROWSER = 'Most tools run entirely in your browser: the file is read, changed and saved on your own device and never uploaded.';
-const SERVER = 'A few conversions need desktop-grade engines and run on the PDFturtle server: Word, Excel and PowerPoint to PDF, PDF to PowerPoint, PDF/A, compression that keeps text selectable, and web pages to PDF. Those files are processed in a temporary folder that is deleted as soon as the result is sent back.';
+const SERVER = 'A few conversions need desktop-grade engines and run on the PDFturtle server: Word, Excel and PowerPoint to PDF, PDF to PowerPoint, PDF/A, compression that keeps text selectable, and web pages to PDF. Those files are processed in a temporary folder that is deleted as soon as the result is sent back. Compress PDF and Compress to size have a “Compress on this device” option that runs the same engine in your browser instead, so the file is never uploaded.';
 
 const PAGES = {
   features: ['Features', `
@@ -69,7 +69,7 @@ npm start          # builds the site and serves it with the API on port 5179</co
     <p>PDFturtle is built and run by <b>${esc(MAKER)}</b>, a developer in India.</p>
     <h2>Why you can trust it with sensitive files</h2>
     <ul><li><b>Most tools never upload anything.</b> Merging, splitting, rotating, signing, watermarking, editing, OCR and many more run entirely in your browser.</li>
-    <li><b>The few server tools delete your file at once.</b> Office conversions, PDF/A, text-keeping compression and web pages to PDF run on our server, in a temporary folder that is deleted as soon as your result is sent back. See <a href="/page/security">Security</a>.</li>
+    <li><b>The few server tools delete your file at once.</b> Office conversions, PDF/A, text-keeping compression and web pages to PDF run on our server, in a temporary folder that is deleted as soon as your result is sent back. For compression you can tick “Compress on this device” to keep the file on your device. See <a href="/page/security">Security</a>.</li>
     <li><b>No ads, no analytics, no tracking.</b> See the <a href="/page/privacy">Privacy policy</a>.</li>
     <li><b>You can check all of this yourself.</b> Every line of PDFturtle's code is <a href="${SOURCE_URL}" rel="noopener">open source on GitHub</a>, under the AGPL licence.</li></ul>
     <p>Questions or problems: see <a href="/page/contact">Contact us</a>.</p>`],

@@ -22,6 +22,8 @@ const one = (ctx) => ctx.files[0];
 const POS6 = [['tl', 'Top left'], ['tc', 'Top center'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['bc', 'Bottom center'], ['br', 'Bottom right']];
 const POS9 = [['tl', 'Top left'], ['tc', 'Top center'], ['tr', 'Top right'], ['ml', 'Middle left'], ['mc', 'Center'], ['mr', 'Middle right'], ['bl', 'Bottom left'], ['bc', 'Bottom center'], ['br', 'Bottom right']];
 const PDF = '.pdf,application/pdf';
+// "Compress on this device": Ghostscript runs in the browser (render.js deviceGs), so the file is never uploaded.
+const ON_DEVICE = { key: 'device', label: 'Compress on this device: nothing is uploaded (slower; the first time downloads an 11 MB engine)', type: 'checkbox', def: false };
 const IMG = 'image/*';
 
 // Apply a per-file PDF op to every file; single file -> one PDF, many -> zip.
@@ -81,13 +83,16 @@ export const TOOLS = [
   // ---------- Optimize ----------
   { id: 'compress-pdf', cat: 'optimize', glyph: '⇲', name: 'Compress PDF', desc: 'Reduce file size while optimizing for maximal PDF quality.',
     accept: PDF, multi: true, btn: 'Compress PDF', done: 'PDFs have been compressed!',
-    options: [{ key: 'level', label: 'Compression level', type: 'select', def: 'recommended', choices: [['extreme', 'Extreme — less quality, high compression'], ['recommended', 'Recommended — good quality, good compression'], ['low', 'Less — high quality, less compression']] }],
+    options: [{ key: 'level', label: 'Compression level', type: 'select', def: 'recommended', choices: [['extreme', 'Extreme — less quality, high compression'], ['recommended', 'Recommended — good quality, good compression'], ['low', 'Less — high quality, less compression']] }, ON_DEVICE],
     run: async (ctx) => {
-      const out = [];
-      for (const f of ctx.files) {
-        const bytes = (await r.api('compress', f.bytes, { level: ctx.opts.level })) ?? (await r.compress(f.bytes, ctx.opts.level));
-        out.push({ name: `${base(f.name)}_compressed.pdf`, bytes, type: 'application/pdf', saved: [f.bytes.length, bytes.length] });
-      }
+      const out = [], dev = ctx.opts.device ? r.deviceGs(ctx.progress) : null;
+      try {
+        for (const f of ctx.files) {
+          const params = { level: ctx.opts.level };
+          const bytes = (await (dev ? dev.run(f.bytes, params) : r.api('compress', f.bytes, params))) ?? (await r.compress(f.bytes, ctx.opts.level));
+          out.push({ name: `${base(f.name)}_compressed.pdf`, bytes, type: 'application/pdf', saved: [f.bytes.length, bytes.length] });
+        }
+      } finally { dev?.close(); }
       return out;
     } },
 
@@ -95,12 +100,13 @@ export const TOOLS = [
     accept: PDF, multi: true, btn: 'Compress to size', done: 'Your PDFs fit the size limit!',
     note: 'The maximum counts 1 KB as 1,000 bytes and the minimum as 1,024, so the file passes portals that count either way.',
     options: [{ key: 'target', label: 'Maximum file size', type: 'select', def: '200', choices: [['50', '50 KB'], ['100', '100 KB'], ['150', '150 KB'], ['200', '200 KB'], ['300', '300 KB'], ['500', '500 KB'], ['1000', '1 MB'], ['2000', '2 MB']] },
-      { key: 'min', label: 'Minimum file size', type: 'select', def: '0', choices: [['0', 'No minimum'], ['10', '10 KB'], ['20', '20 KB'], ['50', '50 KB'], ['100', '100 KB']] }],
+      { key: 'min', label: 'Minimum file size', type: 'select', def: '0', choices: [['0', 'No minimum'], ['10', '10 KB'], ['20', '20 KB'], ['50', '50 KB'], ['100', '100 KB']] }, ON_DEVICE],
     run: async (ctx) => {
       const target = +ctx.opts.target * 1000, min = +ctx.opts.min ? +ctx.opts.min * 1024 + 512 : 0, files = [], notes = [];
       if (min >= target - 2048) throw new Error('Choose a minimum size that is smaller than the maximum.');
-      for (const f of ctx.files) {
-        const res = await r.compressTo(f.bytes, target, ctx.progress);
+      const dev = ctx.opts.device ? r.deviceGs(ctx.progress) : null;
+      try { for (const f of ctx.files) {
+        const res = await r.compressTo(f.bytes, target, ctx.progress, dev);
         const padded = res.fits && res.bytes.length < min;
         if (padded) res.bytes = await r.padTo(res.bytes, min);
         files.push({ name: `${base(f.name)}_${ctx.opts.target}kb.pdf`, bytes: res.bytes, type: 'application/pdf', saved: [f.bytes.length, res.bytes.length] });
@@ -109,7 +115,7 @@ export const TOOLS = [
         else if (!res.fits) notes.push(`${f.name}: the smallest possible is ${kb} KB, above the ${ctx.opts.target} KB limit. Remove pages you don't need (Remove pages) or split it into parts, then try again.`);
         else if (res.method.startsWith('images')) notes.push(`${f.name}: ${kb} KB. To fit, pages were saved as images${res.method === 'images-gray' ? ' in grayscale' : ''}, so text is no longer selectable. Check it is still readable before you upload it.`);
         else notes.push(`${f.name}: ${kb} KB${res.method === 'unchanged' ? ', already under the limit' : ', text still selectable'}.`);
-      }
+      } } finally { dev?.close(); }
       return { files, view: 'text', text: notes.join('\n') };
     } },
 
@@ -384,7 +390,7 @@ export const SIZE_PAGES = [['50', '50kb', '50KB'], ['100', '100kb', '100KB'], ['
   for (const [slug, exam, min, max] of EXAM_PAGES) {
     TOOLS.push({ ...sized, id: `compress-pdf-for-${slug}`, name: `Compress PDF for ${exam}`, variant: true,
       desc: `Get your ${exam} certificate PDFs between ${min} KB and ${max} KB, the size the application form accepts. Free, and private.`,
-      options: sized.options.map((o) => ({ ...o, def: o.key === 'target' ? String(max) : String(min) })) });
+      options: sized.options.map((o) => ({ ...o, def: { target: String(max), min: String(min) }[o.key] ?? o.def })) });
   }
 }
 

@@ -22,6 +22,52 @@ export async function api(op, body, params = {}) {
   throw new Error(msg);
 }
 
+// Ghostscript on this device, in a worker, so nothing is uploaded (the "Compress on this device" option). Make one
+// per tool run and close() it when done. run() gives the compressed bytes (never bigger than the input), or null
+// when Ghostscript refuses the file so the caller can fall back on this device. Memory or download failures throw
+// an error marked fatal: retrying on this device would fail again, and falling back to the server would upload.
+const SWITCH = 'Turn off “Compress on this device” to use our server, or split the PDF into smaller parts with Split PDF.';
+const DEVICE_ERR = {
+  memory: `This PDF is too large to compress on this device. ${SWITCH}`,
+  download: 'Could not download the compression engine (11 MB). Check your internet connection and try again.',
+  crash: `Compressing on this device stopped, most likely because the device ran out of memory. ${SWITCH}`,
+};
+const fatal = (kind) => Object.assign(new Error(DEVICE_ERR[kind]), { fatal: true, kind });
+export function deviceGs(progress = () => {}) {
+  let worker = null, n = 0;
+  const pending = new Map();
+  const stop = (kind) => {
+    for (const p of pending.values()) p.reject(fatal(kind));
+    pending.clear();
+    worker?.terminate();
+    worker = null;
+  };
+  const start = () => {
+    progress('Loading the compression engine…');
+    worker = new Worker(new URL('./gs-worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      const p = pending.get(data.id);
+      if (!p) return;
+      pending.delete(data.id);
+      if (data.error === 'refused') p.resolve(null);
+      else if (data.error) p.reject(fatal(data.error));
+      else p.resolve(data.out);
+    };
+    worker.onerror = (e) => { e.preventDefault(); stop('crash'); };
+  };
+  return {
+    async run(bytes, params) {
+      if (!worker) start();
+      const id = ++n;
+      const out = await new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); worker.postMessage({ id, bytes, params }); });
+      console.info(`[on-device gs] ${JSON.stringify(params)}: ${bytes.length} -> ${out ? out.length : 'refused'} bytes`);
+      if (!out) return null;
+      return out.length < bytes.length ? out : bytes;
+    },
+    close() { stop('crash'); },
+  };
+}
+
 // Server AI (Claude). Returns null when the server has no AI configured (or isn't running), so callers
 // fall back to the on-device versions.
 export async function aiApi(task, payload) {
@@ -112,7 +158,8 @@ async function bestFit(n, at, target) {
 // restructuring, the server's Ghostscript at the best FIT_LADDER step that fits (keeps text selectable), then
 // whole pages as images at the best SIZE_LADDER step that fits (text is then no longer selectable). Returns
 // the best fit, or the smallest result with fits: false when even the last step is too big.
-export async function compressTo(bytes, target, progress = () => {}) {
+// `dev` (a deviceGs) runs the Ghostscript steps on this device instead of the server.
+export async function compressTo(bytes, target, progress = () => {}, dev = null) {
   if (bytes.length <= target) return { bytes, fits: true, method: 'unchanged' };
   const lossless = await compressLossless(bytes);
   if (lossless.length <= target) return { bytes: lossless, fits: true, method: 'lossless' };
@@ -121,7 +168,8 @@ export async function compressTo(bytes, target, progress = () => {}) {
     if (!gs.has(i)) {
       progress(`Compressing, keeping text (try ${gs.size + 1})…`);
       const [dpi, qf] = FIT_LADDER[i];
-      const out = await api('compress', bytes, { level: 'fit', dpi, qf });
+      const params = { level: 'fit', dpi, qf };
+      const out = dev ? await dev.run(bytes, params) : await api('compress', bytes, params);
       if (!out) throw new Error('no server');
       gs.set(i, out);
     }
@@ -133,7 +181,7 @@ export async function compressTo(bytes, target, progress = () => {}) {
       const i = await bestFit(FIT_LADDER.length, gsAt, target);
       fit = { bytes: await gsAt(i), fits: true, method: 'text', dpi: FIT_LADDER[i][0] };
     }
-  } catch { /* no server, or it refused this file: go to images */ }
+  } catch (e) { if (e.fatal) throw e; /* no server, or it refused this file: go to images */ }
   if (fit && fit.dpi >= 100) return fit;
   // Short files: render every page once at 150 DPI and only rescale + re-encode per attempt (much faster).
   // Long files: render each page per attempt instead, so memory stays at one page (~9 MB per A4 page).

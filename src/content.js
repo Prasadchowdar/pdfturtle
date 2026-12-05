@@ -4,6 +4,9 @@
 // Size pages: how compress-to-size escalates (render.js compressTo), for people searching "extreme" compression.
 const extreme = (kb) => `There is no extreme setting to choose. If gentle compression is not enough, PDFturtle goes as far as needed by itself: lower image resolution, then pages saved as images, then grayscale. It stops at the first step that fits under ${kb} KB, and tells you if it had to save pages as images.`;
 
+// Compress PDF and Compress to size: the "Compress on this device" option (render.js deviceGs).
+const ON_DEVICE = 'To keep a file on your device, tick Compress on this device: the same Ghostscript engine then runs in your browser and nothing is uploaded. It is slower, and the first time it downloads an 11 MB engine, which your browser keeps for next time.';
+
 export const TOOL_CONTENT = {
   'merge-pdf': {
     meta: 'Merge PDF files into one document in seconds. Drag to set the order, combine as many PDFs as you need. Free, no sign-up, and files stay on your device.',
@@ -59,6 +62,7 @@ export const TOOL_CONTENT = {
     about: [
       'Most of a PDF’s size is usually images. PDFturtle resamples and recompresses them to the resolution the chosen level needs, removes duplicate copies of the same image, and rewrites the file structure more compactly. Text and vector graphics stay as they are, so the result is still searchable.',
       'This full-quality compression runs on the PDFturtle server with Ghostscript, and files are deleted as soon as the result is sent back. If the server is unavailable, a fallback compresses in your browser by turning pages into optimised images. If a file cannot get any smaller, you get the original back rather than a bigger one.',
+      ON_DEVICE,
     ],
   },
   'compress-pdf-to-size': {
@@ -68,6 +72,7 @@ export const TOOL_CONTENT = {
       'Online application forms, exam and job portals, and visa and scholarship sites often refuse uploads above a fixed size. Ordinary compressors make a file smaller by some amount, so you end up trying again and again. PDFturtle takes the limit itself and finds the best quality that still fits under it.',
       'It changes as little as possible. First it tries rebuilding the file without losing anything, then compression that keeps text selectable, searching for the highest image resolution and quality that still fits. Pages are redrawn as images only when that cannot fit, or, for scans with no text to keep, when redrawing gives a sharper result at the same size; grayscale is the very last step. The result tells you what was done, so you know whether the text can still be selected.',
       'Sizes count 1 KB as 1,000 bytes. Portals count either 1,000 or 1,024, so a file under our limit passes both ways.',
+      ON_DEVICE,
     ],
   },
   'compress-pdf-to-50kb': {

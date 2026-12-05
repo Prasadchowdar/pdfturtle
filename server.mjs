@@ -16,6 +16,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import * as ai from './ai.mjs';
 import * as acct from './accounts.mjs';
 import { metaFor, indexablePaths, jsonLd } from './src/seo.js';
+import { compressArgs } from './src/gs-args.js';
 import { headerHTML, footerHTML, mainHTML, homeMainHTML } from './src/shell.js';
 
 const exec = promisify(execFile);
@@ -147,23 +148,10 @@ const ops = {
   async compress(dir, body, q) {
     const input = path.join(dir, 'in.pdf'), out = path.join(dir, 'out.pdf');
     await fs.writeFile(input, body);
-    const common = ['-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.5', '-dDetectDuplicateImages=true', '-dBATCH', '-dNOPAUSE', '-dQUIET', '-dSAFER'];
-    if (q.get('level') === 'fit') {
-      // Compress to size: images at most `dpi` and JPEG QFactor `qf` (0.15 near-original ... 1.3 rough); text and
-      // vectors untouched. Both go into PostScript, so only clamped numbers ever reach it.
-      const dpi = Math.round(Math.min(600, Math.max(36, Number(q.get('dpi')) || 150)));
-      const qf = Math.min(2, Math.max(0.05, Number(q.get('qf')) || 0.5)).toFixed(2);
-      const dict = `<< /QFactor ${qf} /Blend 1 /HSamples [2 1 1 2] /VSamples [2 1 1 2] >>`;
-      const ps = path.join(dir, 'fit.ps');
-      await fs.writeFile(ps, `<< /ColorImageDict ${dict} /GrayImageDict ${dict} >> setdistillerparams\n`);
-      await ghostscript(input, out, [...common, '-dDownsampleColorImages=true', '-dDownsampleGrayImages=true',
-        `-dColorImageResolution=${dpi}`, `-dGrayImageResolution=${dpi}`, '-dColorImageDownsampleThreshold=1.0', '-dGrayImageDownsampleThreshold=1.0',
-        '-dColorImageDownsampleType=/Bicubic', '-dGrayImageDownsampleType=/Bicubic',
-        '-dAutoFilterColorImages=false', '-dAutoFilterGrayImages=false', '-dColorImageFilter=/DCTEncode', '-dGrayImageFilter=/DCTEncode', ps]);
-    } else {
-      const preset = { extreme: '/screen', recommended: '/ebook', low: '/printer' }[q.get('level')] || '/ebook';
-      await ghostscript(input, out, [...common, `-dPDFSETTINGS=${preset}`]);
-    }
+    const { flags, ps } = compressArgs({ level: q.get('level'), dpi: q.get('dpi'), qf: q.get('qf') });
+    const psFile = path.join(dir, 'fit.ps');
+    if (ps) await fs.writeFile(psFile, ps);
+    await ghostscript(input, out, ps ? [...flags, psFile] : flags);
     const res = await readOut(out);
     return res.length < body.length ? res : body; // never hand back a bigger file
   },

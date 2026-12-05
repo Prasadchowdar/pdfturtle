@@ -140,6 +140,75 @@ test('NEET page: a PDF under the 50 KB minimum is padded into the 50-300 KB rang
   expect(b.getPage(0).getSize()).toEqual(a.getPage(0).getSize());
 });
 
+// "Compress on this device": the file must never reach the server, and the result should match the server's.
+async function onDevice(page, url, file) {
+  const api = [], gsRuns = [];
+  // Any POST is a file upload (the page's GET /api/auth/me sign-in check carries no file).
+  await page.route('**/api/**', (route) => { if (route.request().method() !== 'GET') api.push(route.request().url()); return route.abort(); });
+  page.on('console', (m) => { if (m.text().startsWith('[on-device gs]')) gsRuns.push(m.text()); });
+  await page.goto(url);
+  await page.locator('input[type=file]').first().setInputFiles(F(file));
+  await page.locator('.side label.opt', { hasText: 'Compress on this device' }).locator('input').check();
+  await page.locator('.go').click();
+  await expect(page.locator('main.done, .side .err:not([hidden])').first()).toBeVisible({ timeout: 170_000 });
+  return { api, gsRuns };
+}
+async function download(page, info) {
+  const [d] = await Promise.all([page.waitForEvent('download'), page.locator('main.done .bigbtn').click()]);
+  const out = path.join(info.outputDir, d.suggestedFilename());
+  await d.saveAs(out);
+  return fs.readFileSync(out);
+}
+
+test('on-device Compress PDF: nothing uploaded, smaller file, same pages', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium' && info.project.name !== 'mobile-safari', 'one desktop, one phone');
+  test.setTimeout(200_000);
+  const { api, gsRuns } = await onDevice(page, '/compress-pdf', 'scan.pdf');
+  await expect(page.locator('.side .err:not([hidden])')).toHaveCount(0);
+  const bytes = await download(page, info);
+  expect(api, 'requests to the server').toEqual([]);
+  expect(gsRuns.length, 'Ghostscript ran on the device').toBe(1);
+  expect(bytes.length).toBeLessThan(fs.statSync(F('scan.pdf')).size);
+  expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
+});
+
+test('on-device Compress to 100 KB: Ghostscript steps run on the device, nothing uploaded, fits', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium' && info.project.name !== 'mobile-safari', 'one desktop, one phone');
+  test.setTimeout(200_000);
+  const { api, gsRuns } = await onDevice(page, '/compress-pdf-to-100kb', 'scan.pdf');
+  await expect(page.locator('.side .err:not([hidden])')).toHaveCount(0);
+  const bytes = await download(page, info);
+  expect(api, 'requests to the server').toEqual([]);
+  expect(gsRuns.length, 'Ghostscript ran on the device').toBeGreaterThan(0);
+  expect(bytes.length).toBeLessThanOrEqual(100_000);
+  expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
+});
+
+test('on-device and server compression give the same size', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium', 'one browser is enough');
+  test.setTimeout(200_000);
+  await page.goto('/compress-pdf');
+  await page.locator('input[type=file]').first().setInputFiles(F('scan.pdf'));
+  await page.locator('.go').click();
+  await expect(page.locator('main.done')).toBeVisible({ timeout: 100_000 });
+  const server = await download(page, info);
+  await onDevice(page, '/compress-pdf', 'scan.pdf');
+  const device = await download(page, info);
+  expect(Math.abs(device.length - server.length) / server.length).toBeLessThan(0.01);
+});
+
+test('on-device: engine download failure gives a clear message; switch is off by default, also on exam pages', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium', 'one browser is enough');
+  for (const url of ['/compress-pdf', '/compress-pdf-to-size', '/compress-pdf-for-neet']) {
+    await page.goto(url);
+    await page.locator('input[type=file]').first().setInputFiles(F('a.pdf'));
+    await expect(page.locator('.side label.opt', { hasText: 'Compress on this device' }).locator('input')).not.toBeChecked();
+  }
+  await page.route('**/*.wasm', (route) => route.abort());
+  await onDevice(page, '/compress-pdf', 'scan.pdf');
+  await expect(page.locator('.side .err')).toContainText('Could not download the compression engine');
+});
+
 test('damaged PDF gets a helpful message, not a library error', async ({ page }) => {
   await page.goto('/rotate-pdf');
   await page.locator('input[type=file]').first().setInputFiles(F('damaged.pdf'));
