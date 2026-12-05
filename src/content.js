@@ -1,6 +1,9 @@
 // Search-facing copy: per-tool meta description, how-to steps and an explanation, plus titles and
 // descriptions for the site pages. Every claim here matches what the code does (see tools.js / server.mjs).
 
+// Size pages: how compress-to-size escalates (render.js compressTo), for people searching "extreme" compression.
+const extreme = (kb) => `There is no extreme setting to choose. If gentle compression is not enough, PDFturtle goes as far as needed by itself: lower image resolution, then pages saved as images, then grayscale. It stops at the first step that fits under ${kb} KB, and tells you if it had to save pages as images.`;
+
 export const TOOL_CONTENT = {
   'merge-pdf': {
     meta: 'Merge PDF files into one document in seconds. Drag to set the order, combine as many PDFs as you need. Free, no sign-up, and files stay on your device.',
@@ -90,22 +93,26 @@ export const TOOL_CONTENT = {
     tips: ['Remove pages the form does not ask for, such as instruction sheets or blank backs, with Remove pages.', 'Rescan at 150 to 200 DPI; 300 DPI or higher wastes space for on-screen reading.', 'Colour photos of documents are large; grayscale is usually acceptable for certificates.'],
   },
   'compress-pdf-to-200kb': {
-    meta: 'Compress a PDF to under 200 KB for forms and portals with a 200 KB upload limit. Best quality that fits, text kept when possible. Free and private.',
+    title: 'Compress PDF to 200KB: extreme compression, free',
+    meta: 'Compress a PDF to under 200 KB for forms and portals with a 200 KB upload limit. Extreme compression only when needed, text kept when possible. Free and private.',
     steps: ['Select or drop your PDF.', '200 KB is already selected.', 'Press Compress to size and download the result.'],
     about: [
       'With 200 KB there is room for a few scanned pages in colour, or a longer typed document with its text intact. It is a common limit for degree certificates, experience letters and multi-page ID proofs.',
       'PDFturtle first tries methods that keep the text selectable. Only if those are not enough does it save pages as images, picking the highest resolution and quality that still lands under 200 KB.',
+      extreme(200),
     ],
     tested: 'With 200 KB to work with, every sample fit with Ghostscript alone, without redrawing pages: the mark sheet at 179 KB with images kept at up to 100 DPI, the certificate at 166 KB (150 DPI) and the phone photos at 154 KB (120 DPI). PDFturtle searches for the highest quality that still fits, so a larger limit gives a sharper file.',
     tipsTitle: 'Getting the best quality at 200 KB',
     tips: ['Merge only the pages asked for, then compress the merged file once rather than compressing each page separately.', 'Photograph documents in even daylight; shadows and gradients take up a lot of space.', 'Check small print, like roll numbers and dates, is still legible after compressing.'],
   },
   'compress-pdf-to-300kb': {
-    meta: 'Compress a PDF to under 300 KB to meet upload limits on job, exam and admission portals. Keeps the most quality that fits. Free, no sign-up needed.',
+    title: 'Compress PDF to 300KB: extreme compression, free',
+    meta: 'Compress a PDF to under 300 KB for job, exam and admission portals. Extreme compression only when needed, so you keep the most quality that fits. Free, no sign-up.',
     steps: ['Select or drop your PDF.', '300 KB is already selected.', 'Press Compress to size and download.'],
     about: [
       '300 KB comfortably fits a handful of scanned pages at good readability, or a long typed document without any loss. It suits combined uploads, such as several semester mark sheets in one file.',
       'If your file is already under 300 KB, PDFturtle gives it back unchanged rather than lowering the quality for nothing.',
+      extreme(300),
     ],
     tested: 'The 275 KB certificate scan was already under 300 KB, so it came back exactly as it was, with no quality lost. The mark sheet (728 KB) was compressed to 270 KB with images kept at up to 120 DPI, and the phone photos (about 2 MB) to 272 KB at up to 150 DPI, both with Ghostscript, keeping any text in them selectable.',
     tipsTitle: 'Combining documents for one upload',
@@ -118,7 +125,7 @@ export const TOOL_CONTENT = {
     about: [
       'At 500 KB, multi-page scanned documents such as a full set of mark sheets, a rent agreement or bank statements usually fit at good readability, and most typed documents need no compression at all.',
       'PDFturtle searches for the highest quality that still fits, so a 500 KB limit gives sharper pages than a 100 KB one from the same file.',
-      'There is no extreme setting to choose. If gentle compression is not enough, PDFturtle goes as far as needed by itself: lower image resolution, then pages saved as images, then grayscale. It stops at the first step that fits under 500 KB, and tells you if it had to save pages as images.',
+      extreme(500),
     ],
     tested: 'At 500 KB the mark sheet came out at 460 KB with images kept at up to 150 DPI, and in the image below it looks almost identical to the original; with a 100 KB limit the same file had to drop to 84 DPI. The phone photos landed at 272 KB, the same as with a 300 KB limit, because the next quality step up would not have fit.',
     tipsTitle: 'Large scans',
