@@ -184,6 +184,7 @@ body.dropping::after { content: "Drop files here"; position: fixed; inset: 12px;
 .chips a:hover { border-color: var(--line-dark); }
 .home-more { max-width: 1100px; margin: 48px auto 0; padding: 0 16px; }
 .home-more h2 { color: var(--ink-head); font-size: 20px; font-weight: 500; margin: 24px 0 12px; }
+.home-more .chips { justify-content: flex-start; }
 .textout { max-width: 820px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px 28px; line-height: 1.7; }
 .diff { width: 100%; max-width: 1200px; }
 .diffcols, .diff .row { display: grid; grid-template-columns: 1fr 1fr; }
