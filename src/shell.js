@@ -56,6 +56,10 @@ export const homeMainHTML = () => `<main class="home">
     <a href="${SOURCE_URL}" rel="noopener">Open source: read every line of the code</a><span>No sign-up, no watermark</span></div>
   <div class="pills"><button class="on" data-f="all">All</button><button data-f="workflows">Workflows</button>${Object.entries(CATS).map(([k, c]) => `<button data-f="${k}">${c.label}</button>`).join('')}</div>
   <div class="grid">${HOME_ORDER.map(byId).concat(TOOLS.filter((t) => !HOME_ORDER.includes(t.id) && !t.variant)).map(card).join('')}${workflowCard()}</div>
+  <section class="home-more">
+    <h2>Compress a PDF to a specific size</h2><div class="chips">${SIZE_PAGES.map(([, slug]) => link(`compress-pdf-to-${slug}`)).join('')}</div>
+    <h2>Compress a PDF for an exam form</h2><div class="chips">${EXAM_PAGES.map(([slug]) => link(`compress-pdf-for-${slug}`)).join('')}</div>
+  </section>
 </main>`;
 
 // "How to merge PDF", "How to convert PDF to Word", "How to use AI Summarizer".

@@ -4,6 +4,9 @@
 // Size pages: how compress-to-size escalates (render.js compressTo), for people searching "extreme" compression.
 const extreme = (kb) => `There is no extreme setting to choose. If gentle compression is not enough, PDFturtle goes as far as needed by itself: lower image resolution, then pages saved as images, then grayscale. It stops at the first step that fits under ${kb} KB, and tells you if it had to save pages as images.`;
 
+// Size pages: the words people search with (Search Console, Dec 2026: "converter", "reducer", "below/under").
+const reducer = (kb, smaller) => `Looking for a ${kb} KB PDF converter or a PDF size reducer? This is that tool: it resizes your PDF to below ${kb} KB and it stays a PDF, so the portal accepts it. If the form asks for less, pick a smaller limit, such as ${smaller} KB, from the size menu.`;
+
 // Compress PDF and Compress to size: the "Compress on this device" option (render.js deviceGs).
 const ON_DEVICE = 'To keep a file on your device, tick Compress on this device: the same Ghostscript engine then runs in your browser and nothing is uploaded. It is slower, and the first time it downloads an 11 MB engine, which your browser keeps for next time.';
 
@@ -87,11 +90,13 @@ export const TOOL_CONTENT = {
     tips: ['Scan or photograph only the document, cropping away the table and margins.', 'One page per file: split multi-page certificates if the portal allows separate uploads.', 'A clean scan of black text on white compresses far smaller than a shadowed phone photo.', 'If the form accepts JPG instead of PDF, a single image is often smaller still.'],
   },
   'compress-pdf-to-100kb': {
-    meta: 'Compress a PDF to under 100 KB for application forms and portals that cap upload size. Keeps text where it can. Free, private and in your browser.',
+    title: 'Compress PDF to 100KB: free online PDF size reducer',
+    meta: 'Compress or resize a PDF to under 100 KB for application forms and portals. A free PDF size reducer that keeps text where it can. No sign-up, no watermark.',
     steps: ['Select or drop your PDF.', '100 KB is already selected.', 'Press Compress to size and download the file that fits.'],
     about: [
       '100 KB is a very common limit for documents such as mark sheets, certificates and proof of address on online forms. Typed documents of several pages usually fit while keeping selectable text. A one- to three-page scan usually fits as page images at readable quality.',
       'PDFturtle aims under 100,000 bytes, so the file is accepted whether the portal counts a kilobyte as 1,000 or 1,024 bytes. Everything happens on your device unless compression that keeps text needs the PDFturtle server, which deletes the file straight after.',
+      reducer(100, 50),
     ],
     tested: 'At 100 KB the certificate kept 120 DPI with Ghostscript (98 KB). For the three-page mark sheet and the phone photos, redrawing the pages gave more resolution than Ghostscript could at this size, 84 and 110 DPI, so PDFturtle used that: the table in the image below is sharp and even the small print is just about readable. The typed report was already small enough to come back unchanged.',
     tipsTitle: 'If it will not fit in 100 KB',
@@ -111,12 +116,13 @@ export const TOOL_CONTENT = {
     tips: ['Merge only the pages asked for, then compress the merged file once rather than compressing each page separately.', 'Photograph documents in even daylight; shadows and gradients take up a lot of space.', 'Check small print, like roll numbers and dates, is still legible after compressing.'],
   },
   'compress-pdf-to-300kb': {
-    title: 'Compress PDF to 300KB: extreme compression, free',
-    meta: 'Compress a PDF to under 300 KB for job, exam and admission portals. Extreme compression only when needed, so you keep the most quality that fits. Free, no sign-up.',
+    title: 'Compress PDF to 300KB: free online PDF size reducer',
+    meta: 'Compress or resize a PDF to under 300 KB for job, exam and admission portals. A free PDF size reducer that keeps the most quality that fits. No sign-up needed.',
     steps: ['Select or drop your PDF.', '300 KB is already selected.', 'Press Compress to size and download.'],
     about: [
       '300 KB comfortably fits a handful of scanned pages at good readability, or a long typed document without any loss. It suits combined uploads, such as several semester mark sheets in one file.',
       'If your file is already under 300 KB, PDFturtle gives it back unchanged rather than lowering the quality for nothing.',
+      reducer(300, 100),
       extreme(300),
     ],
     tested: 'The 275 KB certificate scan was already under 300 KB, so it came back exactly as it was, with no quality lost. The mark sheet (728 KB) was compressed to 270 KB with images kept at up to 120 DPI, and the phone photos (about 2 MB) to 272 KB at up to 150 DPI, both with Ghostscript, keeping any text in them selectable.',

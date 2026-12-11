@@ -33,11 +33,18 @@ test('exam pages: own title, official limits table with source, in the sitemap, 
   const sm = await (await request.get('/sitemap.xml')).text();
   for (const slug of ['neet', 'jee-main', 'cuet']) expect(sm).toContain(`/compress-pdf-for-${slug}</loc>`);
   expect(await (await request.get('/compress-pdf')).text()).toContain('href="/compress-pdf-for-jee-main"');
-  for (const kb of [200, 300, 500]) {
+  for (const kb of [200, 300, 500]) expect(await (await request.get(`/compress-pdf-to-${kb}kb`)).text()).toContain(`fits under ${kb} KB, and tells you`);
+  for (const kb of [200, 500]) expect(await (await request.get(`/compress-pdf-to-${kb}kb`)).text()).toContain(`<title>Compress PDF to ${kb}KB: extreme compression, free · PDFturtle</title>`);
+  // 100/300 KB: titled with the words people search ("size reducer", "converter"), from Search Console.
+  for (const kb of [100, 300]) {
     const html = await (await request.get(`/compress-pdf-to-${kb}kb`)).text();
-    expect(html).toContain(`<title>Compress PDF to ${kb}KB: extreme compression, free · PDFturtle</title>`);
-    expect(html).toContain(`fits under ${kb} KB, and tells you`);
+    expect(html).toContain(`<title>Compress PDF to ${kb}KB: free online PDF size reducer · PDFturtle</title>`);
+    expect(html).toContain(`Looking for a ${kb} KB PDF converter`);
   }
+  // The home page links every size and exam page, so they don't depend only on the Compress pages.
+  const home = await (await request.get('/')).text();
+  for (const slug of ['50kb', '100kb', '200kb', '300kb', '500kb', '1mb']) expect(home).toContain(`href="/compress-pdf-to-${slug}"`);
+  for (const slug of ['neet', 'jee-main', 'cuet']) expect(home).toContain(`href="/compress-pdf-for-${slug}"`);
 });
 
 test('IndexNow key file is served as plain text; other .txt names are not', async ({ request }) => {
