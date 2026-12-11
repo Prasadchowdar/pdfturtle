@@ -59,6 +59,19 @@ export default async function setup() {
   const scan = await PDFDocument.create();
   for (let i = 0; i < 2; i++) scan.addPage([595, 842]).drawImage(await scan.embedPng(noisy(1100, 1560)), { x: 0, y: 0, width: 595, height: 842 });
   w('scan.pdf', await scan.save());
+  // Text, empty page, text: Remove blank pages must drop exactly the middle one.
+  const bl = await PDFDocument.load(await pdf(2, 'Kept'));
+  bl.insertPage(1, [595, 842]);
+  w('blanks.pdf', await bl.save());
+  // Image tools: a 1600x1200 noisy "photo" (several MB as PNG), and a phone-style signature photo:
+  // dark wavy ink on off-white paper with a shadow across it.
+  w('photo.png', png(1600, 1200, (x, y) => [((x * 3) ^ y) % 256, ((y * 5) ^ x) % 256, (x + y + Math.random() * 60) % 256]));
+  w('signature.png', png(900, 400, (x, y) => {
+    const paper = 228 - x / 18 + (Math.random() - 0.5) * 10;
+    const ink = x > 120 && x < 780 && Math.abs(y - (200 + 60 * Math.sin(x / 40))) < 4;
+    return ink ? [28, 30, 60] : [paper, paper - 2, paper - 8];
+  }));
+  w('notes.txt', 'Hello from a text file\n\nSecond paragraph, नमस्ते');
   w('page.html', '<h1>Hello from HTML</h1><p>Second paragraph with <b>bold</b> text.</p>');
   w('doc.docx', await Packer.toBuffer(new Document({ sections: [{ children: [new Paragraph('Hello from Word'), new Paragraph('Second line')] }] })));
   const wb = XLSX.utils.book_new();

@@ -42,6 +42,44 @@ const CASES = {
   'redact-pdf': [['a.pdf'], async (page) => { await page.locator('.side textarea').fill('salary'); }],
   'compare-pdf': [['a.pdf', 'b.pdf']],
   'summarize-pdf': [['a.pdf']],
+  'reverse-pdf': [['a.pdf']],
+  'duplicate-pages': [['a.pdf']],
+  'extract-odd-even-pages': [['a.pdf']],
+  'remove-blank-pages': [['a.pdf']],
+  'merge-front-back-scans': [['a.pdf', 'a.pdf']],
+  'n-up-pdf': [['a.pdf']],
+  'pdf-booklet': [['a.pdf']],
+  'resize-pdf': [['a.pdf']],
+  'add-margins-pdf': [['a.pdf']],
+  'header-footer-pdf': [['a.pdf']],
+  'bates-numbering': [['a.pdf', 'b.pdf']],
+  'flatten-pdf': [['a.pdf']],
+  'pdf-metadata': [['a.pdf'], async (page) => { await page.locator('.side input[type=text]').first().fill('My notes'); }],
+  'remove-pdf-metadata': [['a.pdf']],
+  'change-pdf-password': [['a.pdf'], async (page) => { const p = page.locator('.side input[type=password]'); await p.nth(1).fill('n3w-pass'); await p.nth(2).fill('n3w-pass'); }],
+  'pdf-to-text': [['a.pdf']],
+  'text-to-pdf': [['notes.txt']],
+  'pdf-word-counter': [['a.pdf']],
+  'pdf-info': [['a.pdf']],
+  'pdf-to-png': [['a.pdf']],
+  'extract-images-from-pdf': [['scan.pdf']],
+  'compress-image': [['photo.png']],
+  'compress-image-to-size': [['image.png']],
+  'resize-image': [['image.png'], async (page) => { await page.locator('.side input[type=number]').first().fill('100'); }],
+  'convert-image': [['image.png']],
+  'crop-image': [['image.png']],
+  'rotate-image': [['image.png']],
+  'grayscale-image': [['image.png']],
+  'remove-white-background': [['signature.png']],
+  'signature-extractor': [['signature.png']],
+  'add-text-to-image': [['image.png'], async (page) => { await page.locator('.side textarea').fill('Ravi Kumar\n12/12/2026'); }],
+  'add-border-image': [['image.png']],
+  'circle-crop-image': [['image.png']],
+  'merge-images': [['image.png', 'photo.png']],
+  'remove-image-metadata': [['image.png']],
+  'compress-image-to-50kb': [['photo.png']],
+  'png-to-jpg': [['image.png']],
+  'png-to-webp': [['image.png']],
 };
 
 // Drag a box on the first page preview (tools that place marks).
@@ -64,6 +102,9 @@ async function checkOutput(file, name) {
   if (name.endsWith('.pdf')) {
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
     expect(doc.getPageCount()).toBeGreaterThan(0);
+  } else if (/\.(jpg|png|webp)$/.test(name)) {
+    const magic = { jpg: 'ffd8', png: '89504e47', webp: '52494646' }[name.split('.').pop()];
+    expect(bytes.subarray(0, magic.length / 2).toString('hex'), `${name} is a real ${name.split('.').pop()}`).toBe(magic);
   } else if (/\.(zip|docx|pptx|xlsx)$/.test(name)) {
     expect(bytes.subarray(0, 2).toString()).toBe('PK');
   }
@@ -89,11 +130,16 @@ for (const [id, [files, setup]] of Object.entries(CASES)) {
     expect(await err.count() ? await err.textContent() : null, 'tool error').toBeNull();
     if (await page.locator('main.done').count()) await fits('result view');
     const dl = page.locator('main.done .bigbtn');
-    if (await dl.count()) {
+    // Playwright's Firefox hands WebP to its internal viewer, so no download event fires (a PNG does).
+    // There, check that Firefox decoded the result instead.
+    if (info.project.name === 'firefox' && id.endsWith('-webp')) {
+      await expect(page.locator('.imgout figcaption')).toContainText(/\.webp · .* × \d+ px/);
+    } else if (await dl.count()) {
       const [d] = await Promise.all([page.waitForEvent('download'), dl.click()]);
       const out = path.join(info.outputDir, d.suggestedFilename());
       await d.saveAs(out);
       await checkOutput(out, d.suggestedFilename());
+      if (id === 'bates-numbering') expect(d.suggestedFilename()).toMatch(/\.zip$/);
       if (id === 'pdf-forms') expect((await PDFDocument.load(fs.readFileSync(out))).getForm().getTextField('fullname').getText()).toBe('Ravi Kumar');
     }
     expect(errors, 'uncaught page errors').toEqual([]);
@@ -207,6 +253,131 @@ test('on-device: engine download failure gives a clear message; switch is off by
   await page.route('**/*.wasm', (route) => route.abort());
   await onDevice(page, '/compress-pdf', 'scan.pdf');
   await expect(page.locator('.side .err')).toContainText('Could not download the compression engine');
+});
+
+test('remove blank pages drops the empty page and keeps the rest', async ({ page }, info) => {
+  await page.goto('/remove-blank-pages');
+  await page.locator('input[type=file]').first().setInputFiles(F('blanks.pdf'));
+  await page.locator('.go').click();
+  await expect(page.locator('.textout')).toContainText('Removed 1 blank page; 2 of 3 kept.', { timeout: 60_000 });
+  const [d] = await Promise.all([page.waitForEvent('download'), page.locator('main.done .bigbtn').click()]);
+  const out = path.join(info.outputDir, d.suggestedFilename());
+  await d.saveAs(out);
+  expect((await PDFDocument.load(fs.readFileSync(out))).getPageCount()).toBe(2);
+});
+
+// Image tools: real results, not just "a file came out".
+async function runAndSave(page, info, id, files, setup) {
+  await page.goto(`/${id}`);
+  await page.locator('input[type=file]').first().setInputFiles(files.map((x) => (typeof x === 'string' ? F(x) : x)));
+  if (setup) await setup(page);
+  await page.locator('.go').click();
+  await expect(page.locator('main.done')).toBeVisible({ timeout: 60_000 });
+  const [d] = await Promise.all([page.waitForEvent('download'), page.locator('main.done .bigbtn').click()]);
+  const out = path.join(info.outputDir, d.suggestedFilename());
+  await d.saveAs(out);
+  return fs.readFileSync(out);
+}
+
+test('compress image to 50 KB: a multi-MB photo comes out a JPG under 50,000 bytes, with a preview', async ({ page }, info) => {
+  const bytes = await runAndSave(page, info, 'compress-image-to-50kb', ['photo.png']);
+  expect(bytes.length).toBeLessThanOrEqual(50_000);
+  expect(bytes.length).toBeGreaterThan(5_000);
+  expect(bytes.subarray(0, 2).toString('hex')).toBe('ffd8');
+  await expect(page.locator('.imgout figcaption')).toContainText(/× \d+ px/);
+  await expect(page.locator('.textout')).toContainText('KB');
+});
+
+test('compress image to size: a minimum pads a tiny picture up into the range', async ({ page }, info) => {
+  const bytes = await runAndSave(page, info, 'compress-image-to-size', ['image.png'], async (p) => {
+    await p.locator('.side select').nth(0).selectOption('50'); await p.locator('.side select').nth(1).selectOption('20');
+  });
+  expect(bytes.length).toBeGreaterThanOrEqual(20 * 1024);
+  expect(bytes.length).toBeLessThanOrEqual(50_000);
+  await expect(page.locator('.textout')).toContainText('padding');
+});
+
+test('signature extractor: ink kept, paper transparent, cropped to the signature', async ({ page }, info) => {
+  const bytes = await runAndSave(page, info, 'signature-extractor', ['signature.png']);
+  const res = await page.evaluate(async (b64) => {
+    const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height }), x = c.getContext('2d');
+    x.drawImage(bmp, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let clear = 0, ink = 0;
+    for (let i = 3; i < d.length; i += 4) { if (d[i] === 0) clear++; if (d[i] > 200) ink++; }
+    return { w: bmp.width, h: bmp.height, clear: clear / (d.length / 4), ink };
+  }, bytes.toString('base64'));
+  expect(res.w).toBeLessThan(900);          // cropped to the ink, not the whole photo
+  expect(res.h).toBeLessThan(260);
+  expect(res.clear).toBeGreaterThan(0.6);   // the paper is gone
+  expect(res.ink).toBeGreaterThan(1000);    // the stroke stayed
+});
+
+test('remove photo metadata: GPS and camera details gone, picture bytes untouched', async ({ page }, info) => {
+  // A real JPEG from the browser, then an EXIF block with a fake GPS note added after SOI.
+  await page.goto('/remove-image-metadata');
+  const jpg = Buffer.from(await page.evaluate(async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 320, height: 200 }), x = c.getContext('2d');
+    x.fillStyle = '#3a7'; x.fillRect(0, 0, 320, 200); x.fillStyle = '#fff'; x.fillText('photo', 20, 100);
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  }));
+  const note = Buffer.from('Exif\0\0MM\0\x2a\0\0\0\x08\0\0GPS 17.3850N 78.4867E iPhone 15', 'latin1');
+  const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, (note.length + 2) >> 8, (note.length + 2) & 255]), note]);
+  const tagged = Buffer.concat([jpg.subarray(0, 2), app1, jpg.subarray(2)]);
+  const bytes = await runAndSave(page, info, 'remove-image-metadata', [{ name: 'holiday.jpg', mimeType: 'image/jpeg', buffer: tagged }]);
+  expect(bytes.toString('latin1')).not.toContain('78.4867E');
+  expect(bytes.equals(jpg), 'exactly the original picture bytes').toBe(true);
+  await expect(page.locator('.textout')).toContainText('were not changed');
+});
+
+// Security: text read out of a user's file (metadata, file names) is shown as text, never run as HTML.
+test('PDF info and image tools show hostile metadata and file names as plain text', async ({ page }) => {
+  const evil = '<img src=x onerror="window.__pwned=1">';
+  const doc = await PDFDocument.load(fs.readFileSync(F('a.pdf')));
+  doc.setTitle(evil); doc.setAuthor('<script>window.__pwned=2</script>');
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); void d.dismiss(); });
+  await page.goto('/pdf-info');
+  await page.locator('input[type=file]').first().setInputFiles({ name: `${evil}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) });
+  await page.locator('.go').click();
+  await expect(page.locator('.textout')).toContainText('Title: <img src=x onerror=');
+  expect(await page.locator('main img[src="x"], main script').count()).toBe(0);
+  await page.goto('/compress-image');
+  await page.locator('input[type=file]').first().setInputFiles({ name: `${evil}.png`, mimeType: 'image/png', buffer: fs.readFileSync(F('image.png')) });
+  await page.locator('.go').click();
+  await expect(page.locator('.imgout figcaption')).toContainText('<img src=x');
+  expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
+  expect(dialogs).toEqual([]);
+});
+
+// Memory: a big photo processed again and again in one tab must keep working (bitmaps and canvases freed).
+test('compressing a big photo 8 times in one tab keeps working', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium', 'one browser is enough');
+  test.setTimeout(240_000);
+  await page.goto('/compress-image-to-50kb');
+  const cdp = await page.context().newCDPSession(page);
+  const heap = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'JSHeapUsedSize').value;
+  await cdp.send('Performance.enable');
+  let first;
+  for (let i = 0; i < 8; i++) {
+    await page.locator('input[type=file]').first().setInputFiles(F('photo.png'));
+    await page.locator('.go').click();
+    await expect(page.locator('.textout')).toContainText('KB', { timeout: 60_000 });
+    await page.locator('main.done .back').click();
+    await page.locator('.fcard .x').first().click();
+    await cdp.send('HeapProfiler.collectGarbage');
+    if (i === 1) first = await heap();
+  }
+  expect(await heap(), 'JS heap after 8 runs vs after 2').toBeLessThan(first * 1.5 + 5e6);
+});
+
+test('a file that is not really an image gets a clear message, not a crash', async ({ page }) => {
+  await page.goto('/compress-image-to-size');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('this is not a picture') });
+  await page.locator('.go').click();
+  await expect(page.locator('.side .err')).toContainText('could not be opened as an image');
 });
 
 test('damaged PDF gets a helpful message, not a library error', async ({ page }) => {

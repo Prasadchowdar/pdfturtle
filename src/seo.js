@@ -6,7 +6,7 @@ import { TOOL_CONTENT, PAGE_META } from './content.js';
 
 const HOME = {
   title: 'PDFturtle: free online PDF tools in your browser',
-  description: 'Merge, split, compress, convert, edit, sign and protect PDFs for free. 34 tools that run in your browser, so your files stay on your device. No sign-up.',
+  description: 'Merge, split, compress, convert, edit, sign and protect PDFs for free. 50+ tools that run in your browser, so your files stay on your device. No sign-up.',
 };
 
 // Client-side navigation to a path (pushState + let the router run).

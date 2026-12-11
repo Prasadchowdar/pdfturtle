@@ -404,12 +404,367 @@ export const TOOL_CONTENT = {
       'Translation uses Claude on the PDFturtle server when it is set up, or the translator built into Chrome on your device.',
     ],
   },
+  'reverse-pdf': {
+    title: 'Reverse PDF page order online, free',
+    meta: 'Reverse the page order of a PDF so the last page comes first. Fix scans fed in backwards. Free, private, and done in your browser with no upload.',
+    steps: ['Select one or more PDFs.', 'Press Reverse pages.', 'Download the PDF with its pages in reverse order.'],
+    about: [
+      'A stack of paper fed into a scanner face up often comes out last page first. Reversing puts it back in reading order in one step, with the pages copied as they are, so text, links and quality are unchanged.',
+      'To move only some pages, use Organize PDF and drag them where you want.',
+    ],
+  },
+  'duplicate-pages': {
+    title: 'Duplicate PDF pages online, free',
+    meta: 'Repeat pages in a PDF: copy one page or every page two or more times, in place. Handy for forms and handouts you need to print several times. Free.',
+    steps: ['Select a PDF.', 'Type the pages to repeat, or leave it blank for every page, and choose how many copies.', 'Press Duplicate pages and download.'],
+    about: [
+      'Each copy is placed right after the original, so page 2 repeated three times reads 1, 2, 2, 2, 3. That keeps copies of a form or a ticket together when you print the file.',
+      'Pages are copied exactly, so quality and any selectable text stay the same.',
+    ],
+  },
+  'extract-odd-even-pages': {
+    title: 'Extract odd or even pages from a PDF, free',
+    meta: 'Save only the odd pages or only the even pages of a PDF. Use it to print double-sided on a printer that only prints one side. Free and private.',
+    steps: ['Select a PDF.', 'Choose odd pages or even pages.', 'Press Extract pages and download.'],
+    about: [
+      'To print double-sided by hand: print the odd pages, put the printed stack back into the tray, then print the even pages. Depending on your printer you may need Reverse PDF on the even pages first.',
+      'To pull out any other set of pages, use Extract pages with a range such as 1-3, 7.',
+    ],
+  },
+  'remove-blank-pages': {
+    title: 'Remove blank pages from a PDF online, free',
+    meta: 'Find and delete blank pages in a PDF automatically, such as the empty backs of a double-sided scan. Free, private, and nothing is uploaded.',
+    steps: ['Select a PDF.', 'Choose fully blank pages only, or also nearly blank scanned pages.', 'Press Remove blank pages and download.'],
+    about: [
+      'Every page is drawn on your device and checked for ink. A page with nothing on it is removed; pages with even a page number are kept unless you choose the setting for scans.',
+      'Scanned blank pages are rarely pure white: they show specks, shadows or the paper edge. The "nearly blank" setting removes pages where almost nothing is printed. Check the result before you delete the original.',
+      'The result tells you how many pages were removed and how many were kept.',
+    ],
+  },
+  'merge-front-back-scans': {
+    title: 'Merge front and back scans into one PDF, free',
+    meta: 'Scanned the front sides, then the back sides? Combine both PDFs into one with the pages in the right order: 1, 2, 3, 4. Free and private.',
+    steps: ['Add the scan of the front sides first, then the scan of the back sides.', 'Leave "scanned last page first" ticked if you turned the stack over to scan the backs.', 'Press Merge scans and download.'],
+    about: [
+      'A scanner that only reads one side gives you two files: all the fronts, then all the backs. This tool takes one page from each in turn so the final PDF reads like the original paper document.',
+      'When you turn the stack over to scan the backs, they come out last page first, so they are reversed by default. If the last sheet was one-sided, the back scan can have one page fewer.',
+      'To drop empty backs afterwards, run Remove blank pages on the result.',
+    ],
+  },
+  'n-up-pdf': {
+    title: 'N-up PDF: print 2, 4 or more pages per sheet, free',
+    meta: 'Put 2, 4, 6, 9 or 16 PDF pages on one sheet to print lecture slides and notes on less paper. Free, private, and done in your browser.',
+    steps: ['Select your PDFs.', 'Choose how many pages go on each sheet and the paper size.', 'Press Make N-up PDF and download a file ready to print.'],
+    about: [
+      'Six slides per page is the classic handout for revising lecture notes; four or nine work well for textbooks and past papers. Pages keep their shape and are centred in their space, so nothing is stretched.',
+      'Two pages per sheet uses landscape paper; the other layouts use portrait. Pages that are turned sideways in the original are shown the right way up.',
+      'Filled form answers are kept. Comments and links on the original pages are not carried over.',
+    ],
+  },
+  'pdf-booklet': {
+    title: 'Make a PDF booklet for printing, free',
+    meta: 'Turn a PDF into a booklet: pages are arranged so you can print double-sided, fold the stack and staple it. A4 sheets make an A5 booklet. Free.',
+    steps: ['Select a PDF.', 'Choose the sheet size.', 'Press Make booklet, then print double-sided with "flip on short edge", fold and staple.'],
+    about: [
+      'Each sheet holds four pages, two on each side, in the order a folded booklet needs. If the page count is not a multiple of four, blank pages are added at the end.',
+      'An A4 sheet folds into an A5 booklet; an A3 sheet folds into an A4 booklet.',
+    ],
+  },
+  'resize-pdf': {
+    title: 'Resize PDF pages to A4, Letter or A3, free',
+    meta: 'Change the page size of a PDF to A4, US Letter, Legal, A3 or A5. Content is scaled to fit without stretching. Free, private, no upload.',
+    steps: ['Select your PDFs.', 'Choose the new page size and orientation.', 'Press Resize pages and download.'],
+    about: [
+      'Useful when a form or portal asks for A4 and your file is Letter, or when pages of different sizes should print the same. Each page is scaled to fit the new size and centred; the shape of the content is never stretched.',
+      '"Same as each page" keeps landscape pages landscape and portrait pages portrait.',
+      'To change only the file size, not the page size, use Compress PDF.',
+    ],
+  },
+  'add-margins-pdf': {
+    title: 'Add margins to a PDF online, free',
+    meta: 'Add white space around every page of a PDF for binding, hole punching or handwritten notes. Choose the margin in millimetres. Free and private.',
+    steps: ['Select your PDFs.', 'Type the margin to add on each side, in millimetres.', 'Press Add margins and download.'],
+    about: [
+      'The page grows and the content stays the same size, so nothing gets smaller. 10 mm is enough for a hole punch; 20 mm leaves room for notes.',
+      'To make every page a standard size afterwards, run Resize PDF pages.',
+    ],
+  },
+  'header-footer-pdf': {
+    title: 'Add a header and footer to a PDF, free',
+    meta: 'Add a header and footer to every PDF page: a title, today’s date, the file name or "Page 1 of 10". Works with every language. Free and private.',
+    steps: ['Select your PDFs.', 'Type the header and footer. Use {n}, {p}, {date} and {file} for page number, page count, date and file name.', 'Press Add header & footer and download.'],
+    about: [
+      'Headers and footers are drawn as real text, so they can be selected and searched. Hindi, Tamil, Arabic, Chinese and other scripts are supported.',
+      'For page numbers alone, with more placement options, use Page numbers. For legal numbering across several files, use Bates numbering.',
+    ],
+  },
+  'bates-numbering': {
+    title: 'Bates numbering for PDF online, free',
+    meta: 'Add Bates numbers like ABC000001 to every page of one or many PDFs, continuing across files. Choose the prefix, digits and position. Free.',
+    steps: ['Select your PDFs in the order they should be numbered.', 'Set the prefix, first number, number of digits and position.', 'Press Add Bates numbers and download.'],
+    about: [
+      'Bates numbers give every page of a set of legal or business documents a unique reference. Numbering carries on from one file to the next, so the second file starts where the first ended.',
+      'Your files are numbered on your device and are not uploaded.',
+    ],
+  },
+  'flatten-pdf': {
+    title: 'Flatten PDF forms online, free',
+    meta: 'Flatten a filled PDF form so the answers become part of the page and cannot be edited. Many portals ask for this before upload. Free and private.',
+    steps: ['Select your filled PDFs.', 'Press Flatten PDF.', 'Download PDFs whose answers can no longer be changed.'],
+    about: [
+      'Flattening turns each form field into ordinary page content showing its current value. The answers look the same but can no longer be typed over, and the file prints the same everywhere.',
+      'To fill the form first, use PDF Forms, which can also flatten as it saves.',
+    ],
+  },
+  'pdf-metadata': {
+    title: 'Edit PDF metadata: title, author, keywords, free',
+    meta: 'Change the title, author, subject and keywords saved inside a PDF. The title is what browsers and search engines show. Free and done in your browser.',
+    steps: ['Select a PDF.', 'Type the values to change; empty fields keep their current value.', 'Press Save metadata and download.'],
+    about: [
+      'A PDF carries a title and author separate from its file name. Browsers show that title in the tab, and search engines may show it in results, so it is worth setting before you publish a document.',
+      'To see every stored detail first, use PDF info. To remove them all, use Remove PDF metadata.',
+    ],
+  },
+  'remove-pdf-metadata': {
+    title: 'Remove PDF metadata online, free and private',
+    meta: 'Strip the author name, software, creation dates and other hidden details from a PDF before you share it. Nothing is uploaded. Free.',
+    steps: ['Select your PDFs.', 'Press Remove metadata.', 'Download clean copies.'],
+    about: [
+      'PDFs often record who wrote them, on which computer program and when. Both copies of that information are removed: the document properties and the XMP metadata block.',
+      'The pages themselves are not changed. Text on the pages, such as a name in a footer, stays; use Redact PDF to remove that.',
+    ],
+  },
+  'change-pdf-password': {
+    title: 'Change a PDF password online, free',
+    meta: 'Replace the password of a protected PDF with a new one. You need the current password. Free, and the file is changed on your device.',
+    steps: ['Select the protected PDF.', 'Type the current password and the new one twice.', 'Press Change password and download.'],
+    about: [
+      'The PDF is opened with the current password and saved again with the new one. Without the current password it cannot be changed; PDFturtle does not crack passwords.',
+      'To remove the password completely, use Unlock PDF.',
+    ],
+  },
+  'pdf-to-text': {
+    title: 'PDF to Text: extract text from PDF, free',
+    meta: 'Convert PDF to a plain text (.txt) file. Paragraphs are kept, and every language is supported. Free, private, and nothing is uploaded.',
+    steps: ['Select your PDFs.', 'Press Convert to Text.', 'Download a .txt file for each PDF.'],
+    about: [
+      'Text is read in reading order, with paragraphs separated by a blank line, so it pastes cleanly into notes, emails or an AI chat.',
+      'Scanned pages are pictures with no text inside. Run OCR PDF on them first. For headings and lists kept as formatting, use PDF to Markdown or PDF to Word.',
+    ],
+  },
+  'text-to-pdf': {
+    title: 'Text to PDF: convert TXT to PDF online, free',
+    meta: 'Convert plain .txt files to clean A4 PDFs with wrapped lines. Hindi, Tamil, Arabic, Chinese and other scripts display correctly. Free.',
+    steps: ['Select your .txt files.', 'Choose the font size.', 'Press Convert to PDF and download.'],
+    about: [
+      'Long lines are wrapped to the page and blank lines start a new paragraph. Fonts for each script are chosen automatically, so mixed-language text displays correctly.',
+      'For Word documents, use Word to PDF.',
+    ],
+  },
+  'pdf-word-counter': {
+    title: 'PDF word counter: count words in a PDF, free',
+    meta: 'Count the words, characters and pages in a PDF, and see the reading and speaking time. Useful for essays and assignments. Free and private.',
+    steps: ['Select a PDF.', 'Press Count words.', 'Read the word, character and page counts.'],
+    about: [
+      'The count uses the text in the PDF, the same text you can select. Scanned pages have none, so run OCR PDF first.',
+      'Reading time assumes about 230 words a minute; speaking time, about 130.',
+    ],
+  },
+  'pdf-info': {
+    title: 'PDF info: check pages, size, version and author, free',
+    meta: 'See what is inside a PDF: page count, page size in mm, PDF version, form fields, author, software and dates. Tells you if it is a scan. Free.',
+    steps: ['Select a PDF.', 'Press Show info.', 'Read the details.'],
+    about: [
+      'Handy before uploading to a portal that asks for A4 pages, a page limit or a searchable PDF. If no text is found, the PDF is probably a scan; OCR PDF makes it searchable.',
+      'Nothing is uploaded: the file is read on your device.',
+    ],
+  },
+  'pdf-to-png': {
+    title: 'PDF to PNG: convert PDF pages to PNG, free',
+    meta: 'Convert every PDF page to a sharp PNG image, at normal, high or very high quality. Free, private, and done in your browser.',
+    steps: ['Select a PDF.', 'Choose the image quality.', 'Press Convert to PNG and download the images.'],
+    about: [
+      'PNG keeps text and lines crisp and supports exact colours, which suits slides, diagrams and screenshots. For photos and smaller files, choose JPG instead.',
+      'Several pages are downloaded together as a ZIP file.',
+    ],
+  },
+  'extract-images-from-pdf': {
+    title: 'Extract images from PDF online, free',
+    meta: 'Save every photo and picture inside a PDF as a separate image file at its original quality. Free, private, and nothing is uploaded.',
+    steps: ['Select a PDF.', 'Choose JPG or PNG.', 'Press Extract images and download them.'],
+    about: [
+      'The pictures are taken out of the PDF as they were stored, not redrawn as screenshots, so they keep their original resolution.',
+      'To turn whole pages into images instead, use PDF to JPG or PDF to PNG.',
+    ],
+  },
+  'compress-image': {
+    title: 'Compress image online: JPG, PNG, WebP, free',
+    meta: 'Compress JPG, PNG and WebP images to make them smaller for email, websites and forms. Choose the quality. Free, and nothing is uploaded.',
+    steps: ['Select one or more pictures.', 'Choose the quality, and the format to save in.', 'Press Compress images and download.'],
+    about: [
+      'Pictures are re-saved on your device at the quality you choose. Recommended quality cuts most phone photos to a fraction of their size with no visible difference.',
+      'If a picture is already as small as it can be in its own format, you get the original back, never a bigger file.',
+      'Need an exact limit, like under 50 KB? Use Compress image to size, which finds the best quality that fits.',
+    ],
+  },
+  'compress-image-to-size': {
+    title: 'Compress image to KB: 20KB, 50KB, 100KB, free',
+    meta: 'Reduce a photo or signature to an exact size, such as under 20 KB, 50 KB or 100 KB, for online application forms. Free, and done on your device.',
+    steps: ['Select your photo or signature.', 'Choose the maximum size the form allows, and a minimum if it has one.', 'Press Compress to size and download the JPG.'],
+    about: [
+      'Application forms often accept a photo of 20-50 KB and a signature of 10-20 KB. PDFturtle lowers the JPG quality step by step and stops at the best quality that fits. Only if that is not enough does it make the picture smaller, and it tells you the final size in pixels.',
+      'The maximum counts 1 KB as 1,000 bytes and the minimum as 1,024, so the file passes portals that count either way. If the picture is under the minimum, empty padding is added to the file; the picture itself does not change.',
+      'If a form also asks for exact pixel dimensions, use Resize image first, then this tool.',
+    ],
+  },
+  'resize-image': {
+    title: 'Resize image online in pixels or percent, free',
+    meta: 'Resize images to an exact width and height in pixels, or by percentage. Keeps the shape when you give only one side. Free, private, no upload.',
+    steps: ['Select your pictures.', 'Type the width, the height or both, or choose a percentage.', 'Press Resize images and download.'],
+    about: [
+      'Give only the width or only the height and the other side follows, so the picture is not stretched. Give both to get exactly that size, for forms that ask for something like 200 × 230 pixels.',
+      'Pictures are scaled down in steps, which keeps edges smooth instead of jagged.',
+    ],
+  },
+  'convert-image': {
+    title: 'Convert images: JPG, PNG and WebP, free',
+    meta: 'Convert images between JPG, PNG and WebP online. Opens AVIF, GIF and BMP too. Free, private, and nothing leaves your device.',
+    steps: ['Select your pictures.', 'Choose JPG, PNG or WebP.', 'Press Convert images and download.'],
+    about: [
+      'JPG suits photos and is accepted everywhere. PNG keeps sharp text and transparency. WebP is the smallest of the three and works in all modern browsers.',
+      'Transparent areas become white when saved as JPG, since JPG has no transparency.',
+      'Some browsers cannot save WebP. If yours cannot, you will see a message; JPG and PNG always work.',
+    ],
+  },
+  'crop-image': {
+    title: 'Crop image to square, passport or 16:9, free',
+    meta: 'Crop pictures to a square, passport photo (35 × 45 mm), 4:3, 16:9 or story shape. The centre is kept. Free, and done in your browser.',
+    steps: ['Select your pictures.', 'Choose the shape.', 'Press Crop images and download.'],
+    about: [
+      'The largest area of the chosen shape is cut from the middle of each picture, so a centred face stays centred. Many pictures can be cropped to the same shape at once.',
+      'Passport photo crops to the 35 × 45 mm shape; check your form for the exact pixel size and use Resize image after.',
+    ],
+  },
+  'rotate-image': {
+    title: 'Rotate or flip an image online, free',
+    meta: 'Rotate pictures 90° right or left, turn them upside down, or flip them like a mirror. Many at once. Free, private, no upload.',
+    steps: ['Select your pictures.', 'Choose how to turn and whether to flip.', 'Press Rotate images and download.'],
+    about: [
+      'Phone photos that show sideways usually carry a rotation tag that some websites ignore. Rotating here redraws the picture itself, so it shows the right way up everywhere.',
+      'A mirror flip fixes selfies where text reads backwards.',
+    ],
+  },
+  'grayscale-image': {
+    title: 'Black and white image converter, free',
+    meta: 'Convert colour photos to black and white (grayscale) online. Keeps the format and the transparency. Free, private, and nothing is uploaded.',
+    steps: ['Select your pictures.', 'Press Make black and white.', 'Download.'],
+    about: [
+      'Each colour is turned into the gray that matches how bright it looks to the eye, so faces and text keep their contrast.',
+      'Some forms ask for a black and white scan of a document; this gives you one from a colour photo.',
+    ],
+  },
+  'remove-white-background': {
+    title: 'Remove white background from image, free',
+    meta: 'Make the white background of a logo, product photo or drawing transparent and save it as PNG. Adjustable, free, and done on your device.',
+    steps: ['Select your pictures.', 'Set how much off-white to remove; raise it if a pale edge is left.', 'Press Remove background and download the PNG.'],
+    about: [
+      'Pixels close to white become transparent, with a soft edge so outlines stay smooth. This works best on logos, drawings and products shot on white.',
+      'White inside the picture, such as the white of an eye, is removed too. For a signature photo, Signature extractor gives a cleaner result.',
+    ],
+  },
+  'signature-extractor': {
+    title: 'Signature extractor: clean signature from photo, free',
+    meta: 'Turn a phone photo of your signature into clean ink on a transparent or white background, cropped to fit. For forms and documents. Free.',
+    steps: ['Sign on white paper and take a photo.', 'Select the photo and choose the strength, ink colour and background.', 'Press Extract signature and download.'],
+    about: [
+      'The paper colour is measured from the photo itself, so shadows and an off-white sheet are removed and only the ink stays. The result is cropped to the signature with a small margin.',
+      'Choose a white background and JPG for exam and job application forms; choose transparent PNG to place the signature on a PDF with Sign PDF or Edit PDF.',
+      'If the form has a size limit, run Compress image to size on the result.',
+    ],
+  },
+  'add-text-to-image': {
+    title: 'Add text to image online, free',
+    meta: 'Write a name, date, caption or watermark on your pictures. Choose position, size, colour and transparency. Works in every language. Free.',
+    steps: ['Select your pictures.', 'Type the text and choose where it goes.', 'Press Add text and download.'],
+    about: [
+      'Text size is a share of the picture, so the same setting looks right on small and large pictures. A soft shadow keeps it readable on any background.',
+      'Some exam forms ask for a photo with your name and the date on it; type both on two lines.',
+    ],
+  },
+  'add-border-image': {
+    title: 'Add a border to an image online, free',
+    meta: 'Add a plain border of any colour and width around your pictures. Many at once. Free, private, and done in your browser.',
+    steps: ['Select your pictures.', 'Choose the border width and colour.', 'Press Add border and download.'],
+    about: [
+      'The border is added around the picture, so nothing is covered. A white border is a quick way to give a photo a printed look or fit a square frame.',
+    ],
+  },
+  'circle-crop-image': {
+    title: 'Circle crop image for profile pictures, free',
+    meta: 'Crop a picture into a circle with a transparent background, ready for profile pictures and logos. Saved as PNG. Free and private.',
+    steps: ['Select your pictures.', 'Press Crop to circle.', 'Download the round PNG.'],
+    about: [
+      'The largest circle that fits is cut from the centre of the picture. The corners become transparent, so the circle sits cleanly on any background.',
+    ],
+  },
+  'merge-images': {
+    title: 'Merge images into one picture, free',
+    meta: 'Join two or more pictures into one, one under another or side by side, with optional space between. Free, private, no upload.',
+    steps: ['Select two or more pictures and drag them into order.', 'Choose the layout, spacing and background.', 'Press Merge images and download.'],
+    about: [
+      'In a column every picture gets the same width; in a row, the same height. That keeps them lined up without stretching.',
+      'Useful for putting the front and back of an ID card on one page, or several screenshots into one picture. To combine pictures into a PDF instead, use JPG to PDF.',
+    ],
+  },
+  'remove-image-metadata': {
+    title: 'Remove EXIF and GPS data from photos, free',
+    meta: 'Strip GPS location, camera model, date and other hidden EXIF details from photos before you share them. Lossless for JPG, PNG and WebP. Free.',
+    steps: ['Select your photos.', 'Press Remove metadata.', 'Download clean copies.'],
+    about: [
+      'Phone photos can record where they were taken. For JPG, PNG and WebP only the hidden details are cut out; the picture data is copied byte for byte, so quality does not change.',
+      'A photo that relies on a rotation tag is redrawn upright first, so it does not show sideways once the tag is gone. Colour profiles are kept so colours look the same.',
+    ],
+  },
 };
+
+// Image size and format pages (tools.js IMAGE_SIZE_PAGES, IMAGE_CONVERT_PAGES). check.mjs fails if a page
+// in tools.js has no entry here.
+const IMG_USE = { 20: 'signatures and small photos on exam and job forms', 50: 'passport-size photos on most application forms', 100: 'photos on visa, ID card and university forms', 200: 'scanned documents and photos on upload portals and email' };
+for (const kb of [20, 50, 100, 200]) {
+  TOOL_CONTENT[`compress-image-to-${kb}kb`] = {
+    title: `Compress image to ${kb}KB online, free`,
+    meta: `Reduce a photo or signature to under ${kb} KB as a JPG, for ${IMG_USE[kb]}. Best quality that fits, free, and nothing is uploaded.`,
+    steps: ['Select your photo or signature.', `Keep ${kb} KB as the maximum, and set a minimum if the form has one.`, 'Press Compress to size and download the JPG.'],
+    about: [
+      `A ${kb} KB limit is common for ${IMG_USE[kb]}. PDFturtle lowers the JPG quality step by step and keeps the best one under ${kb} KB; only if that is not enough is the picture made smaller, and the result tells you its final size in pixels.`,
+      'The maximum counts 1 KB as 1,000 bytes, so the file passes portals that count either way. If your form also has a minimum, choose it and a file that comes out too small is padded up to it without changing the picture.',
+    ],
+  };
+}
+const IMG_FMT = {
+  jpg: 'JPG is the photo format every website, app and form accepts. It has no transparency.',
+  png: 'PNG keeps text, lines and transparency perfectly sharp, but photos make big PNG files.',
+  webp: 'WebP gives smaller files than JPG or PNG at the same look, and every modern browser shows it.',
+  avif: 'AVIF is a newer, very small format used by some phones and websites; many apps and forms do not accept it yet.',
+};
+for (const [a, b] of [['jpg', 'png'], ['png', 'jpg'], ['webp', 'jpg'], ['webp', 'png'], ['jpg', 'webp'], ['png', 'webp'], ['avif', 'jpg']]) {
+  const A = a.toUpperCase(), B = b.toUpperCase();
+  TOOL_CONTENT[`${a}-to-${b}`] = {
+    title: `${A} to ${B} converter online, free`,
+    meta: `Convert ${A} images to ${B} in your browser, many at once. Free, private, and your pictures are never uploaded.`,
+    steps: [`Select your ${A} pictures.`, `Press Convert to ${B}.`, `Download the ${B} files.`],
+    about: [
+      `${IMG_FMT[a]} ${IMG_FMT[b]}`,
+      b === 'jpg' ? 'Transparent areas become white in the JPG, since JPG cannot store transparency.' : b === 'png' ? 'Converting to PNG never loses more quality, so it is a safe choice for editing later.' : 'If your browser cannot save WebP, you will see a message; Chrome, Edge and Firefox can.',
+      'For other formats, use Convert image.',
+    ],
+  };
+}
 
 // Site pages: <title> (30–60 chars) and description (120–160 chars).
 export const PAGE_META = {
   workflows: ['PDF workflows: chain tools into one click · PDFturtle', 'Save a sequence of PDF tools, like merge, add page numbers and compress, with your settings, then run it on any files in one click. Free.'],
-  features: ['Features: free, private PDF tools · PDFturtle', 'See what PDFturtle does: 34 PDF tools that run in your browser, support Indian scripts, keep files private and need no account or installation.'],
+  features: ['Features: free, private PDF tools · PDFturtle', 'See what PDFturtle does: 50+ PDF tools that run in your browser, support Indian scripts, keep files private and need no account or installation.'],
   pricing: ['Pricing: every PDF tool free · PDFturtle', 'PDFturtle is free: all PDF tools, workflows and batch processing with no sign-up or watermark. See what is included and what a future plan may add.'],
   tools: ['All PDF tools in one place · PDFturtle', 'The full list of PDFturtle tools to organise, optimise, convert, edit, sign and secure PDFs, grouped by task. Every tool is free and runs in your browser.'],
   faq: ['PDF tools FAQ: privacy, limits, formats · PDFturtle', 'Answers about PDFturtle: are files uploaded, which tools use a server, file size limits, supported languages and formats, and how to run it yourself.'],

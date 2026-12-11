@@ -1,6 +1,6 @@
 // Page markup as HTML strings, shared by the browser (main.js builds the live page from these) and the server
 // (prerendered into index.html so crawlers that don't run JavaScript still see real content). No DOM here.
-import { TOOLS, CATS, color, SIZE_PAGES, EXAM_PAGES } from './tools.js';
+import { TOOLS, CATS, color, SIZE_PAGES, EXAM_PAGES, IMAGE_SIZE_PAGES, IMAGE_CONVERT_PAGES } from './tools.js';
 import { TOOL_CONTENT } from './content.js';
 import { pageHTML, SOURCE_URL } from './pages.js';
 import { workflowCard } from './workflows.js';
@@ -58,6 +58,9 @@ export const homeMainHTML = () => `<main class="home">
   <div class="grid">${HOME_ORDER.map(byId).concat(TOOLS.filter((t) => !HOME_ORDER.includes(t.id) && !t.variant)).map(card).join('')}${workflowCard()}</div>
   <section class="home-more">
     <h2>Compress a PDF to a specific size</h2><div class="chips">${SIZE_PAGES.map(([, slug]) => link(`compress-pdf-to-${slug}`)).join('')}</div>
+    <h2>Convert PDF to images</h2><div class="chips">${['pdf-to-jpg', 'pdf-to-png', 'extract-images-from-pdf'].map(link).join('')}</div>
+    <h2>Compress an image to a specific size</h2><div class="chips">${IMAGE_SIZE_PAGES.map((kb) => link(`compress-image-to-${kb}kb`)).join('')}</div>
+    <h2>Convert image formats</h2><div class="chips">${IMAGE_CONVERT_PAGES.map(([a, b]) => link(`${a}-to-${b}`)).join('')}</div>
     <h2>Compress a PDF for an exam form</h2><div class="chips">${EXAM_PAGES.map(([slug]) => link(`compress-pdf-for-${slug}`)).join('')}</div>
   </section>
 </main>`;

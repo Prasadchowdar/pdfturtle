@@ -2,7 +2,7 @@
 import {
   PDFDocument, rgb, degrees, pushGraphicsState, popGraphicsState, beginMarkedContent, endMarkedContent,
   setFillingRgbColor, setStrokingRgbColor, setLineWidth, rectangle, fill, stroke, clip, endPath,
-  PDFTextField, PDFCheckBox, PDFDropdown, PDFOptionList, PDFRadioGroup,
+  PDFTextField, PDFCheckBox, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFName,
 } from '@cantoo/pdf-lib';
 
 // Field type by class, not constructor.name: the production build minifies class names.
@@ -13,9 +13,9 @@ const fieldType = (f) => FIELD_TYPES.find(([C]) => f instanceof C)?.[1] || 'Othe
 import { textKit, fontFor, isWinAnsi } from './text.js';
 export * from './text.js';
 
-export async function load(bytes, password) {
+export async function load(bytes, password, extra = {}) {
   try {
-    return await PDFDocument.load(bytes, password === undefined ? {} : { password });
+    return await PDFDocument.load(bytes, password === undefined ? extra : { ...extra, password });
   } catch (e) {
     if (/encrypted/i.test(e.message)) throw new Error('This PDF is password-protected. Unlock it first with "Unlock PDF".');
     throw new Error(`Could not read this PDF (${e.message}). Try "Repair PDF".`);
@@ -181,11 +181,11 @@ export async function pageNumbers(bytes, o) {
   const kit = await textKit(doc, (o.format || '{n}').replace(/\{[np]\}/g, '0'));
   const pages = doc.getPages();
   const from = Math.max(1, +o.from || 1), to = Math.min(pages.length, +o.to || pages.length);
-  const size = +o.size || 12, start = +o.start || 1, margin = +o.margin || 30;
+  const size = +o.size || 12, start = o.start === undefined || o.start === '' ? 1 : Math.max(0, Math.floor(+o.start) || 0), margin = +o.margin || 30;
   const total = to - from + start;
   for (let i = from - 1; i < to; i++) {
     const page = pages[i];
-    const label = (o.format || '{n}').replaceAll('{n}', String(i - from + 1 + start)).replaceAll('{p}', String(total));
+    const label = (o.format || '{n}').replaceAll('{n}', String(i - from + 1 + start).padStart(+o.pad || 0, '0')).replaceAll('{p}', String(total));
     const w = kit.width(label, size), h = kit.height(size);
     // Facing pages: mirror left/right on even pages.
     let pos = o.position || 'bc';
@@ -241,7 +241,7 @@ export async function crop(bytes, rect, pageIdx = null) {
   return doc.save();
 }
 
-const PAGE_SIZES = { a4: [595.28, 841.89], letter: [612, 792] };
+const PAGE_SIZES = { a4: [595.28, 841.89], letter: [612, 792], a3: [841.89, 1190.55], a5: [419.53, 595.28], legal: [612, 1008] };
 
 // images: [{ bytes, type: 'image/png'|'image/jpeg' }]
 export async function imagesToPdf(images, { size = 'a4', orientation = 'portrait', margin = 0 } = {}) {
@@ -490,3 +490,179 @@ export async function tablesToPdf(sheets) {
   if (!doc.getPageCount()) doc.addPage([pw, ph]);
   return doc.save();
 }
+
+// ---------- Page order ----------
+const keep = async (bytes, order) => { const src = await load(bytes); return (await pick(src, order(src.getPageCount()))).save(); };
+const all = (n) => [...Array(n).keys()];
+
+export const reverse = (bytes) => keep(bytes, (n) => all(n).reverse());
+export const oddEven = (bytes, which) => keep(bytes, (n) => all(n).filter((i) => i % 2 === (which === 'even' ? 1 : 0)));
+// Indices to keep, e.g. from the blank-page scan in render.js. Never returns an empty document.
+export async function keepPages(bytes, indices) {
+  if (!indices.length) throw new Error('Every page looks blank, so nothing was removed. Choose "Only fully blank pages" and try again.');
+  return keep(bytes, () => indices);
+}
+
+// Each page in `ranges` (blank = all) repeated `copies` times in place.
+export async function duplicatePages(bytes, { ranges = '', copies = 2 } = {}) {
+  const src = await load(bytes), n = src.getPageCount();
+  const pickSet = new Set(String(ranges).trim() ? parseRanges(ranges, n).flat() : all(n));
+  const times = Math.min(50, Math.max(2, Math.floor(+copies) || 2));
+  return (await pick(src, all(n).flatMap((i) => Array(pickSet.has(i) ? times : 1).fill(i)))).save();
+}
+
+// Two one-sided scans of a two-sided document -> one PDF in reading order. A feeder scans the back
+// sides last page first, so they are reversed by default.
+export async function interleave(front, back, { reverseBack = true } = {}) {
+  const [f, b] = await Promise.all([load(front), load(back)]);
+  const nf = f.getPageCount(), nb = b.getPageCount();
+  if (nb !== nf && nb !== nf - 1) throw new Error(`The front scan has ${nf} pages and the back scan has ${nb}. They should match (or the back can have one page fewer).`);
+  const out = await PDFDocument.create();
+  const fp = await out.copyPages(f, all(nf)), bp = await out.copyPages(b, all(nb));
+  if (reverseBack) bp.reverse();
+  // One page fewer on the back: the last sheet was one-sided, so the last front page has no partner.
+  fp.forEach((p, i) => { out.addPage(p); if (bp[i]) out.addPage(bp[i]); });
+  return out.save();
+}
+
+// ---------- Pages drawn onto new sheets (N-up, booklet, resize, margins) ----------
+// Embedding draws only the page content, so filled form fields are flattened first to keep the answers.
+async function embedAll(bytes) {
+  const src = await load(bytes);
+  try { src.getForm().flatten(); } catch { /* no form, or a broken one: draw the pages as they are */ }
+  const pages = src.getPages();
+  const out = await PDFDocument.create();
+  const emb = await out.embedPages(pages, pages.map((p) => { const b = p.getCropBox(); return { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height }; }));
+  return { out, items: emb.map((e, i) => ({ e, rot: ((pages[i].getRotation().angle % 360) + 360) % 360 })) };
+}
+
+// Size of the page as shown (after /Rotate).
+const shown = ({ e, rot }) => (rot % 180 ? [e.height, e.width] : [e.width, e.height]);
+
+// Draw a page fitted (aspect kept) and centred in the box, turned the way a reader shows it.
+function place(sheet, it, box) {
+  const [w, h] = shown(it), s = Math.min(box.w / w, box.h / h);
+  const bx = box.x + (box.w - w * s) / 2, by = box.y + (box.h - h * s) / 2;
+  const ew = it.e.width * s, eh = it.e.height * s;
+  // pdf-lib turns counter-clockwise around (x, y); /Rotate is clockwise.
+  const at = { 0: [bx, by, 0], 90: [bx, by + ew, -90], 180: [bx + ew, by + eh, 180], 270: [bx + eh, by, 90] }[it.rot] || [bx, by, 0];
+  sheet.drawPage(it.e, { x: at[0], y: at[1], xScale: s, yScale: s, rotate: degrees(at[2]) });
+}
+
+const sheetSize = (size, landscape) => { const [a, b] = PAGE_SIZES[size] || PAGE_SIZES.a4; return landscape ? [b, a] : [a, b]; };
+const N_UP = { 2: [2, 1, true], 4: [2, 2, false], 6: [2, 3, false], 9: [3, 3, false], 16: [4, 4, false] };
+
+export async function nUp(bytes, { per = 4, size = 'a4', border = false, gap = 12 } = {}) {
+  const [cols, rows, landscape] = N_UP[per] || N_UP[4];
+  const { out, items } = await embedAll(bytes);
+  const [pw, ph] = sheetSize(size, landscape), m = 24, g = +gap || 0;
+  const cw = (pw - 2 * m - (cols - 1) * g) / cols, ch = (ph - 2 * m - (rows - 1) * g) / rows;
+  for (let i = 0; i < items.length; i += cols * rows) {
+    const sheet = out.addPage([pw, ph]);
+    items.slice(i, i + cols * rows).forEach((it, k) => {
+      const box = { x: m + (k % cols) * (cw + g), y: ph - m - (Math.floor(k / cols) + 1) * ch - Math.floor(k / cols) * g, w: cw, h: ch };
+      place(sheet, it, box);
+      if (border) sheet.drawRectangle({ x: box.x, y: box.y, width: box.w, height: box.h, borderColor: rgb(0.6, 0.6, 0.6), borderWidth: 0.5 });
+    });
+  }
+  return out.save();
+}
+
+// Saddle-stitch order: print double-sided (flip on short edge), fold in half, staple.
+export function bookletOrder(n) {
+  const total = Math.ceil(n / 4) * 4, sides = [];
+  for (let s = 0; s < total / 4; s++) sides.push([total - 1 - 2 * s, 2 * s], [2 * s + 1, total - 2 - 2 * s]);
+  return sides.map((pair) => pair.map((i) => (i < n ? i : null)));
+}
+
+export async function booklet(bytes, { size = 'a4' } = {}) {
+  const { out, items } = await embedAll(bytes);
+  const [pw, ph] = sheetSize(size, true);
+  for (const [l, r] of bookletOrder(items.length)) {
+    const sheet = out.addPage([pw, ph]);
+    if (l !== null) place(sheet, items[l], { x: 0, y: 0, w: pw / 2, h: ph });
+    if (r !== null) place(sheet, items[r], { x: pw / 2, y: 0, w: pw / 2, h: ph });
+  }
+  return out.save();
+}
+
+// Every page onto one paper size; orientation follows each page unless fixed.
+export async function resizePages(bytes, { size = 'a4', orientation = 'auto', margin = 0 } = {}) {
+  const { out, items } = await embedAll(bytes);
+  const m = Math.max(0, +margin || 0);
+  for (const it of items) {
+    const [w, h] = shown(it);
+    const [pw, ph] = sheetSize(size, orientation === 'auto' ? w > h : orientation === 'landscape');
+    place(out.addPage([pw, ph]), it, { x: m, y: m, w: pw - 2 * m, h: ph - 2 * m });
+  }
+  return out.save();
+}
+
+// Blank space around every page; the page grows, the content keeps its size. `mm` per side.
+export async function addMargins(bytes, { mm = 10 } = {}) {
+  const pt = Math.min(200, Math.max(1, +mm || 10)) * 72 / 25.4;
+  const { out, items } = await embedAll(bytes);
+  for (const it of items) {
+    const [w, h] = shown(it);
+    place(out.addPage([w + 2 * pt, h + 2 * pt]), it, { x: pt, y: pt, w, h });
+  }
+  return out.save();
+}
+
+// ---------- Forms and document info ----------
+export async function flatten(bytes) {
+  const doc = await load(bytes);
+  const form = doc.getForm();
+  if (!form.getFields().length) throw new Error('This PDF has no form fields to flatten.');
+  form.flatten();
+  return doc.save();
+}
+
+const META = ['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer'];
+export async function getMeta(bytes) {
+  const doc = await load(bytes, undefined, { updateMetadata: false });
+  return { Title: doc.getTitle(), Author: doc.getAuthor(), Subject: doc.getSubject(), Keywords: doc.getKeywords(), Creator: doc.getCreator(), Producer: doc.getProducer(),
+    Created: doc.getCreationDate()?.toISOString(), Modified: doc.getModificationDate()?.toISOString() };
+}
+
+// Only the fields given (non-empty) change; the rest stay as they were.
+export async function setMeta(bytes, o) {
+  const doc = await load(bytes, undefined, { updateMetadata: false });
+  if (o.title?.trim()) doc.setTitle(o.title.trim());
+  if (o.author?.trim()) doc.setAuthor(o.author.trim());
+  if (o.subject?.trim()) doc.setSubject(o.subject.trim());
+  if (o.keywords?.trim()) doc.setKeywords(o.keywords.split(',').map((k) => k.trim()).filter(Boolean));
+  doc.setModificationDate(new Date());
+  return doc.save();
+}
+
+// Info dictionary and XMP stream both go; pdf-lib's own "Producer" stamp is switched off.
+export async function removeMeta(bytes) {
+  const doc = await load(bytes, undefined, { updateMetadata: false });
+  const info = doc.getInfoDict();
+  for (const k of info.keys()) info.delete(k);
+  doc.catalog.delete(PDFName.of('Metadata'));
+  return doc.save();
+}
+
+export async function changePassword(bytes, oldPassword, newPassword) {
+  if (!newPassword) throw new Error('Type the new password');
+  return protect(await unlock(bytes, oldPassword), newPassword);
+}
+
+// Facts about the file that pdf-lib can read; render.js adds text and version from pdf.js.
+export async function info(bytes) {
+  const doc = await load(bytes, undefined, { updateMetadata: false });
+  const sizes = new Map();
+  for (const p of doc.getPages()) {
+    const b = p.getCropBox(), rot = p.getRotation().angle % 180;
+    const [w, h] = (rot ? [b.height, b.width] : [b.width, b.height]).map((v) => Math.round(v * 25.4 / 72));
+    sizes.set(`${w} × ${h} mm`, (sizes.get(`${w} × ${h} mm`) || 0) + 1);
+  }
+  let fields = 0;
+  try { fields = doc.getForm().getFields().length; } catch { /* broken form */ }
+  return { pages: doc.getPageCount(), sizes: [...sizes], fields, meta: await getMeta(bytes) };
+}
+
+export const textToPdf = (text, { size = 11 } = {}) =>
+  layoutText(String(text).replace(/\r\n?/g, '\n').split(/\n{2,}/).map((t) => ({ text: t, size: Math.min(24, Math.max(6, +size || 11)) })));

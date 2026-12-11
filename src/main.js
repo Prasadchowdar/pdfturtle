@@ -507,6 +507,16 @@ function doneView(res) {
     }
   }
   if (res.view === 'text') main.append(h(`<div class="textout">${esc(res.text).replace(/\n/g, '<br>')}</div>`));
+  // One picture out: show it, so the result can be checked before downloading.
+  const pic = files.length === 1 && files[0].type.startsWith('image/') ? files[0] : null;
+  if (pic) {
+    const url = URL.createObjectURL(new Blob([pic.bytes], { type: pic.type }));
+    const fig = h(`<figure class="imgout"><img alt="Result preview" src="${url}"><figcaption>${esc(pic.name)} · ${fmtSize(pic.bytes.length)}</figcaption></figure>`);
+    const im = fig.querySelector('img');
+    im.onload = () => { fig.querySelector('figcaption').textContent += ` · ${im.naturalWidth} × ${im.naturalHeight} px`; URL.revokeObjectURL(url); };
+    im.onerror = () => { URL.revokeObjectURL(url); fig.remove(); }; // e.g. a browser that cannot show WebP: no broken image
+    main.append(fig);
+  }
   if (res.view === 'diff') main.append(diffEl(res));
   if (res.view === 'visual') main.append(visualDiffEl(res));
   const single = files.length === 1 && files[0].type === 'application/pdf' ? files[0] : null;

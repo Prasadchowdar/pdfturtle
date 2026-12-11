@@ -241,4 +241,135 @@ for (const line of MIXED) assert.equal(await firefox(await ops.layoutText([{ tex
   assert.ok(first.size() > 1, 'watermark stream moved to the front');
 }
 
+// Batch 1 tools (TOOL-BACKLOG.md): page order.
+{
+  assert.deepEqual(await text(await ops.reverse(a)), ['A3', 'A2', 'A1']);
+  assert.deepEqual(await text(await ops.oddEven(a, 'odd')), ['A1', 'A3']);
+  assert.deepEqual(await text(await ops.oddEven(a, 'even')), ['A2']);
+  assert.deepEqual(await text(await ops.duplicatePages(a, { ranges: '2', copies: 3 })), ['A1', 'A2', 'A2', 'A2', 'A3']);
+  assert.deepEqual(await text(await ops.duplicatePages(b, { copies: 2 })), ['B1', 'B1', 'B2', 'B2']);
+  await assert.rejects(ops.keepPages(a, []), /blank/);
+  // Front F1..F3, backs scanned last first: R3 R2 R1 -> F1 R1 F2 R2 F3 R3.
+  const front = await makePdf(3, 'F'), backRev = await ops.reverse(await makePdf(3, 'R'));
+  assert.deepEqual(await text(await ops.interleave(front, backRev)), ['F1', 'R1', 'F2', 'R2', 'F3', 'R3']);
+  assert.deepEqual(await text(await ops.interleave(front, await makePdf(3, 'R'), { reverseBack: false })), ['F1', 'R1', 'F2', 'R2', 'F3', 'R3']);
+  assert.deepEqual(await text(await ops.interleave(front, await ops.reverse(await makePdf(2, 'R')))), ['F1', 'R1', 'F2', 'R2', 'F3']);
+  await assert.rejects(ops.interleave(front, await makePdf(1, 'R')), /should match/);
+}
+
+// Sheets: N-up, booklet, resize, margins keep every page (text survives) at the right sheet size.
+{
+  const six = await makePdf(6, 'S');
+  const nup = await ops.nUp(six, { per: 4 });
+  assert.equal(await pages(nup), 2);
+  assert.deepEqual((await text(nup)).map((t) => t.split(' ').length), [4, 2]);
+  const two = (await PDFDocument.load(await ops.nUp(six, { per: 2 }))).getPage(0).getSize();
+  assert.ok(two.width > two.height, '2-up is landscape');
+  assert.deepEqual(ops.bookletOrder(6), [[null, 0], [1, null], [5, 2], [3, 4]]);
+  assert.deepEqual(ops.bookletOrder(4), [[3, 0], [1, 2]]);
+  const book = await ops.booklet(six);
+  assert.equal(await pages(book), 4);
+  assert.equal((await text(book))[2], 'S6 S3');
+  // A rotated source page is drawn turned, and still lands on the sheet.
+  const turned = await ops.rotate(a, 90);
+  const rs = await PDFDocument.load(await ops.resizePages(turned, { size: 'a4' }));
+  const sz = rs.getPage(0).getSize();
+  assert.ok(sz.width > sz.height, 'auto orientation follows the rotated page');
+  assert.equal((await text(await ops.resizePages(turned)))[0], 'A1');
+  const mg = (await PDFDocument.load(await ops.addMargins(a, { mm: 10 }))).getPage(0).getSize();
+  assert.equal(Math.round(mg.width), Math.round(600 + 2 * 10 * 72 / 25.4));
+  assert.equal((await text(await ops.addMargins(a)))[1], 'A2');
+}
+
+// Forms, metadata, password, info, text to PDF.
+{
+  const fd = await PDFDocument.create();
+  const pg = fd.addPage([600, 800]);
+  fd.getForm().createTextField('name').addToPage(pg, { x: 50, y: 600, width: 200, height: 24 });
+  fd.getForm().getTextField('name').setText('Asha');
+  const flat = await PDFDocument.load(await ops.flatten(await fd.save()));
+  assert.equal(flat.getForm().getFields().length, 0);
+  assert.ok((await text(await flat.save()))[0].includes('Asha'));
+  await assert.rejects(ops.flatten(a), /no form fields/);
+
+  const withMeta = await ops.setMeta(a, { title: 'Notes', author: 'Ravi', keywords: 'exam, physics' });
+  const m = await ops.getMeta(withMeta);
+  assert.equal(m.Title, 'Notes'); assert.equal(m.Author, 'Ravi'); assert.equal(m.Keywords, 'exam physics');
+  assert.equal((await ops.getMeta(await ops.setMeta(withMeta, { title: '' }))).Title, 'Notes', 'empty field keeps the old value');
+  const bare = await ops.getMeta(await ops.removeMeta(withMeta));
+  assert.ok(!bare.Title && !bare.Author && !bare.Producer && !bare.Created, `metadata removed: ${JSON.stringify(bare)}`);
+  assert.ok(!Buffer.from(await ops.removeMeta(withMeta)).toString('latin1').includes('Ravi'), 'no copy of the author left in the file');
+
+  const pw1 = await ops.protect(a, 'old');
+  const pw2 = await ops.changePassword(pw1, 'old', 'new');
+  await assert.rejects(ops.unlock(pw2, 'old'), /Wrong password/);
+  assert.deepEqual(await text(pw2, 'new'), ['A1', 'A2', 'A3']);
+  await assert.rejects(ops.changePassword(pw1, 'bad', 'new'), /Wrong password/);
+
+  const inf = await ops.info(withMeta);
+  assert.equal(inf.pages, 3); assert.deepEqual(inf.sizes, [['212 × 282 mm', 3]]); assert.equal(inf.meta.Title, 'Notes');
+
+  const tp = await ops.textToPdf('Hello world\n\nSecond paragraph');
+  assert.ok((await text(tp))[0].includes('Second paragraph'));
+  assert.ok((await text(await ops.pageNumbers(a, { format: 'X{n}', pad: 4 })))[1].endsWith('X0002'));
+}
+
+// Image bytes (batch 2): metadata stripping, JPEG padding, fit-to-size search.
+{
+  const ib = await import('./src/imgbytes.js');
+  const seg = (m, data) => [0xff, m, (data.length + 2) >> 8, (data.length + 2) & 255, ...data];
+  const ascii = (s) => [...s].map((c) => c.charCodeAt(0));
+  // EXIF (big-endian TIFF) with one IFD0 entry: orientation = 6, and a GPS-ish secret string after it.
+  const exif = (o) => [...ascii('Exif'), 0, 0, ...ascii('MM'), 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0, 0, 0, 0, ...ascii('SECRET-GPS')];
+  const jpeg = (o) => Uint8Array.from([0xff, 0xd8, ...seg(0xe0, ascii('JFIF\0')), ...seg(0xe1, exif(o)), ...seg(0xfe, ascii('author Ravi')), ...seg(0xee, ascii('Adobe')), 0xff, 0xda, 1, 2, 3, 0xff, 0xd9]);
+  assert.equal(ib.sniff(jpeg(1)), 'jpeg');
+  assert.equal(ib.jpegOrientation(jpeg(6)), 6);
+  assert.equal(ib.jpegOrientation(Uint8Array.from([0xff, 0xd8, 0xff, 0xda, 0])), 1);
+  const clean = ib.stripMetadata(jpeg(1)), cs = Buffer.from(clean).toString('latin1');
+  assert.ok(!cs.includes('SECRET-GPS') && !cs.includes('Ravi'), 'EXIF and comment removed');
+  assert.ok(cs.includes('JFIF') && cs.includes('Adobe'), 'JFIF and Adobe colour segments kept');
+  assert.deepEqual([...clean.subarray(-6)], [0xff, 0xda, 1, 2, 3, 0xff, 0xd9].slice(-6), 'image data copied as is');
+  assert.throws(() => ib.stripMetadata(Uint8Array.from([0xff, 0xd8, 0x00, 0x11])), /valid JPEG/);
+  // PNG: signature + IHDR + tEXt + IDAT + IEND (CRCs are copied, never checked).
+  const chunk = (t, data) => [0, 0, 0, data.length, ...ascii(t), ...data, 0, 0, 0, 0];
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, ...chunk('IHDR', Array(13).fill(1)), ...chunk('tEXt', ascii('Author\0Ravi')), ...chunk('IDAT', [9, 9]), ...chunk('IEND', [])]);
+  const pc = Buffer.from(ib.stripMetadata(png)).toString('latin1');
+  assert.ok(!pc.includes('Ravi') && pc.includes('IHDR') && pc.includes('IDAT') && pc.includes('IEND'), 'PNG text chunk removed, image chunks kept');
+  // WebP: RIFF size and VP8X flags are rewritten.
+  const le32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24];
+  const rchunk = (id, data) => [...ascii(id), ...le32(data.length), ...data, ...(data.length & 1 ? [0] : [])];
+  const body = [...ascii('WEBP'), ...rchunk('VP8X', [0x0c, 0, 0, 0, 1, 0, 0, 1, 0, 0]), ...rchunk('VP8 ', [1, 2, 3, 4]), ...rchunk('EXIF', ascii('SECRET')), ...rchunk('XMP ', ascii('XMPDATA'))];
+  const webp = Uint8Array.from([...ascii('RIFF'), ...le32(body.length), ...body]);
+  const wc = ib.stripMetadata(webp), ws = Buffer.from(wc).toString('latin1');
+  assert.ok(!ws.includes('SECRET') && !ws.includes('XMPDATA') && ws.includes('VP8 '), 'WebP EXIF/XMP removed');
+  assert.equal(new DataView(wc.buffer).getUint32(4, true), wc.length - 8, 'RIFF size matches');
+  assert.equal(wc[20] & 0x0c, 0, 'VP8X EXIF/XMP flags cleared');
+  assert.equal(ib.stripMetadata(Uint8Array.from([1, 2, 3, 4])), null);
+  // Padding keeps a valid JPEG (comments right after SOI) and reaches the minimum, including > 64 KB.
+  for (const min of [500, 200_000]) {
+    const p = ib.padJpeg(jpeg(1), min);
+    assert.ok(p.length >= min && p.length < min + 8, `padded to ${min}`);
+    assert.deepEqual([p[0], p[1], p[2], p[3]], [0xff, 0xd8, 0xff, 0xfe]);
+    assert.deepEqual([...ib.stripMetadata(p).subarray(-7)], [0xff, 0xda, 1, 2, 3, 0xff, 0xd9], 'still parses after padding');
+  }
+  // Fit-to-size against a fake encoder: bytes ~ pixels × quality.
+  const fake = (W, H) => async (s, q) => new Uint8Array(Math.round(W * H * s * s * (0.1 + q) * 0.5));
+  const easy = await ib.fitSize(fake(400, 300), { max: 1e6, shortSide: 300 });
+  assert.ok(easy.fits && easy.scale === 1 && easy.quality === 0.92, 'small picture keeps full quality');
+  const mid = await ib.fitSize(fake(400, 300), { max: 40_000, shortSide: 300 });
+  assert.ok(mid.fits && mid.scale === 1 && mid.quality >= 0.5 && mid.bytes.length <= 40_000, 'quality drops first');
+  const big = await ib.fitSize(fake(4000, 3000), { max: 50_000, shortSide: 3000 });
+  assert.ok(big.fits && big.scale < 1 && big.bytes.length <= 50_000 && big.quality >= 0.5, `then the picture shrinks: ${JSON.stringify({ s: big.scale, q: big.quality, n: big.bytes.length })}`);
+  const never = await ib.fitSize(async () => new Uint8Array(10_000), { max: 5_000, shortSide: 1000 });
+  assert.equal(never.fits, false);
+}
+
+// Every tool page has its own search text (no thin template pages): meta, steps and about.
+{
+  const { TOOLS } = await import('./src/tools.js');
+  const { TOOL_CONTENT } = await import('./src/content.js');
+  for (const t of TOOLS) assert.ok(TOOL_CONTENT[t.id]?.meta && TOOL_CONTENT[t.id]?.about?.length, `content.js has no entry for ${t.id}`);
+  assert.equal(new Set(TOOLS.map((t) => t.id)).size, TOOLS.length, 'tool ids are unique');
+}
+
 console.log('check.mjs: all ops checks passed');

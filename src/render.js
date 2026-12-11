@@ -702,3 +702,32 @@ export function diffLines(a, b) {
   while (j < m) out.push({ t: 'add', b: b[j++] });
   return out;
 }
+
+// Remove blank pages: each page is rendered small and its ink measured (share of pixels darker than paper).
+// maxInk 0 keeps any page with a single mark; a small share also drops scanned "blank" pages with specks.
+export async function nonBlankPages(bytes, maxInk = 0, progress = () => {}) {
+  const pdf = await openPdf(bytes), keep = [];
+  try {
+    for (let n = 1; n <= pdf.numPages; n++) {
+      progress(`Checking page ${n} of ${pdf.numPages}…`);
+      const c = await renderPage(pdf, n, 0.5);
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let ink = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 200) ink++;
+      if (ink / (d.length / 4) > maxInk) keep.push(n - 1);
+      c.width = c.height = 0; // free the canvas memory now, not at GC time (long scans on phones)
+    }
+  } finally { await pdf.loadingTask.destroy(); }
+  return keep;
+}
+
+// PDF version and whether the file has real text (if not, it is probably a scan).
+export async function pdfFacts(bytes) {
+  const pdf = await openPdf(bytes);
+  try {
+    const { info } = await pdf.getMetadata();
+    let chars = 0;
+    for (let n = 1; n <= Math.min(pdf.numPages, 5) && !chars; n++) chars = (await (await pdf.getPage(n)).getTextContent()).items.reduce((a, x) => a + x.str.trim().length, 0);
+    return { version: info?.PDFFormatVersion || '?', hasText: chars > 0 };
+  } finally { await pdf.loadingTask.destroy(); }
+}
