@@ -55,7 +55,28 @@ message). Canvas capped at 16 MP for iOS; pictures over 64 MP are refused.
 Next in images: drag-to-crop UI, blur/pixelate area, image to ICO/favicon, image filters (sepia, invert,
 sharpen), GIF maker and frame extractor, social size presets, mockup frames, image to Base64.
 
-## Batch 3: text and student calculators (needs a "form in, result out" view, no file)
+## All of jellykit.site (user asked 2026-12-14 for all 551)
+
+Mapped slug by slug in a private working file (not in this public repo). 81 have, 238 are a mode of another tool, 13 skip
+(each with its reason), 219 new. We use tool names only, never their page text or code. Modes become a setting of one tool; a mode gets its own page only with real search demand
+and its own text (no thin pages).
+
+Framework (done, batch 3): "type in, get the result" tools live in src/kit/. registry.js = names for menus,
+search, sitemap (eager, small); <section>.js = fields, maths, page text (lazy, one file per section);
+all.js = every section for the server prerender and check.mjs. kitview.js draws the page. Each tool:
+{ fields, compute(values) -> { items, table?, text?, note?, file? }, content: { steps, about } }; compute
+throws InputError for bad input (shown as a message). Field { when: { key: value } } hides fields that don't
+apply. Home has a search box over every tool; sections have pages (/calculators, /finance-calculators).
+
+Batch 3 (done 2026-12-14): 25 finance/business + 16 calculators (41 tools, 2 section pages).
+Remaining new tools by batch, in order:
+- 3b utilities: qr-generator, barcode-generator (need an MIT library), qr-scanner (camera), countdown-timer,
+  pomodoro-timer, random-number, random-picker, random-color, timezone-converter, invoice-generator and
+  expense-report (PDF out), utm-builder.
+- 4 text (12), 5 developer (48) + data (24), 6 security (2 + modes), 7 image gaps (13), 8 design (39),
+  social (4), files (5), 9 media (20: ffmpeg.wasm; test COOP/COEP against Google sign-in first).
+
+## Batch 3: text and student calculators (superseded by the plan above) (needs a "form in, result out" view, no file)
 
 Word/character counter, case converter, remove duplicate lines, sort lines, find and replace, text diff,
 percentage, CGPA/percentage, average, fraction, age, date difference, unit converters, scientific
@@ -68,3 +89,26 @@ Data (CSV/JSON), developer, design/CSS, social image sizes, business (invoice, r
 
 Before batch 3: the home grid (67 tiles now) cannot list hundreds. Add category pages and search, and load each
 category's code only when it is opened (like `engine()` in tools.js).
+
+## Gap vs jellykit.site (counted 2026-12-14 from its category pages; categories overlap, 551 tools total)
+
+| Category | Theirs | Ours |
+|---|---|---|
+| PDF | 64 | ~55 |
+| Images | 100 | 14 (+11 search pages) |
+| Developer | 134 | 0 |
+| Utilities (calculators, converters, timers) | 91 | 0 |
+| Text | 69 | 0 |
+| Design | 45 | 0 |
+| Media (video/audio) | 41 | 0 |
+| Data (CSV/JSON) | 38 | 0 |
+| Security | 36 | 0 |
+| Social | 33 | 0 |
+| Business (invoices, margins, ad metrics) | 32 | 0 |
+| Files | 17 | 0 |
+
+Finance/calculator candidates (our own versions): loan/EMI, mortgage, compound interest, simple interest,
+SIP/monthly investment, CAGR, inflation, ROI, rule of 72, savings goal, salary/take-home, VAT/sales tax,
+discount, tip, split bill, unit price, percentage, percentage change, break-even, profit margin, markup,
+commission, freelance rate. Business documents that end in a PDF (fits our brand): invoice, receipt,
+quote, purchase order.

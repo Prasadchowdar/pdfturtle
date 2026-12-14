@@ -372,4 +372,85 @@ for (const line of MIXED) assert.equal(await firefox(await ops.layoutText([{ tex
   assert.equal(new Set(TOOLS.map((t) => t.id)).size, TOOLS.length, 'tool ids are unique');
 }
 
+// "Type in, get the result" tools (kit/*): reference answers for every formula, then every tool on its defaults.
+{
+  const fi = await import('./src/kit/finance.js'), ca = await import('./src/kit/calculators.js'), lib = await import('./src/kit/lib.js');
+  const { KIT, SECTIONS } = await import('./src/kit/registry.js'), { KIT_DEFS } = await import('./src/kit/all.js'), { TOOLS } = await import('./src/tools.js');
+  const near = (x, want, tol = 0.005, msg = '') => assert.ok(Math.abs(x - want) <= tol, `${msg} got ${x}, want ${want}`);
+  // money
+  near(fi.loanPayment(250000, 0.065, 240), 1863.93, 0.005, 'loan payment');
+  near(fi.loanPayment(100000, 0, 120), 833.333, 0.001, 'zero-rate loan');
+  const sch = fi.loanSchedule(250000, 0.065, 240);
+  near(sch.reduce((s, r) => s + r[1], 0), 250000, 1e-6, 'schedule repays the principal'); assert.equal(sch.at(-1)[3], 0); assert.equal(sch.length, 20);
+  near(fi.compound(10000, 0.07, 10, 12), 20096.61, 0.005, 'compound monthly');
+  near(fi.compound(1000, 0.05, 1, 1), 1050, 1e-9, 'compound yearly');
+  near(fi.compound(0, 0, 1, 12, 100), 1200, 1e-9, 'deposits at 0%');
+  near(fi.sip(500, 0.1, 15), 208962.13, 0.01, 'SIP');
+  near(fi.cagr(10000, 18000, 5), 0.124746, 1e-6, 'CAGR');
+  near(fi.monthlyForGoal(1200, 0, 0, 1), 100, 1e-9, 'goal at 0%'); assert.equal(fi.monthlyForGoal(100, 1000, 0.05, 1), 0);
+  assert.deepEqual(fi.splitCents(100, 3), { base: 33.33, extra: 1, high: 33.34 });
+  assert.deepEqual(fi.splitCents(0.05, 2), { base: 0.02, extra: 1, high: 0.03 });
+  assert.equal(fi.inWords(1234567), 'one million two hundred thirty-four thousand five hundred sixty-seven');
+  assert.equal(fi.inWords(12345678, 'indian'), 'one crore twenty-three lakh forty-five thousand six hundred seventy-eight');
+  assert.equal(fi.inWords(0), 'zero'); assert.equal(fi.inWords(100), 'one hundred'); assert.equal(fi.inWords(1000000000000, 'indian'), 'one lakh crore');
+  assert.throws(() => fi.inWords(-1), lib.InputError);
+  assert.equal(KIT_DEFS['amount-in-words'].compute({ amount: '1001.999', system: 'intl', currency: 'dollars|cents', upper: false }).items[0][1], 'One thousand two dollars only', 'cents round up into a dollar');
+  assert.equal(KIT_DEFS['amount-in-words'].compute({ amount: '1.01', system: 'intl', currency: 'pounds|pence', upper: false }).items[0][1], 'One pound and one penny only');
+  assert.equal(lib.cents(1.005), 1.01); assert.equal(lib.cents(-2.675), -2.68);
+  // expressions: precedence, associativity, functions, and refusing anything that is not maths
+  const ev = (s, o) => lib.evaluate(s, o);
+  assert.equal(ev('2+3*4'), 14); assert.equal(ev('2^3^2'), 512); assert.equal(ev('-2^2'), -4); assert.equal(ev('(1+2)*3'), 9); assert.equal(ev('10 % 3'), 1);
+  assert.equal(ev('5!'), 120); assert.equal(ev('2**10'), 1024); assert.equal(ev('3!!'), 720); near(ev('sin(30)', { deg: true }), 0.5, 1e-12); near(ev('cos(pi)'), -1, 1e-12);
+  assert.equal(ev('sqrt(16)+log(100)'), 6); assert.equal(ev('1e3/4'), 250); assert.equal(ev('2 × 3 ÷ 4'), 1.5); assert.equal(ev('sin(180)', { deg: true }), 0);
+  for (const bad of ['2+', ')', 'alert(1)', 'constructor', 'constructor(1)', 'toString(1)', '__proto__(1)', 'valueOf(2)', '2 3', '', '(-1)!']) assert.throws(() => ev(bad), lib.InputError, bad);
+  // fractions, divisors, equations, numerals
+  assert.deepEqual(ca.fracOp(ca.parseFrac('3/4'), '+', ca.parseFrac('1 2/3')), [29, 12]);
+  assert.deepEqual(ca.parseFrac('0.75'), [3, 4]); assert.deepEqual(ca.parseFrac('-1 1/2'), [-3, 2]); assert.deepEqual(ca.parseFrac('4/-8'), [-1, 2]);
+  assert.throws(() => ca.fracOp([1, 2], '/', [0, 1]), lib.InputError); assert.throws(() => ca.parseFrac('1/0'), lib.InputError);
+  assert.equal(ca.mixed([29, 12]), '2 5/12'); assert.equal(ca.mixed([-7, 2]), '-3 1/2'); assert.equal(ca.mixed([1, 3]), '1/3');
+  assert.equal(ca.lcm([12n, 18n, 30n]), 180n); assert.deepEqual(ca.factorize(360), [2, 2, 2, 3, 3, 5]); assert.deepEqual(ca.factorize(97), [97]);
+  assert.deepEqual(ca.quadratic(1, -3, 2).roots, [1, 2]); assert.deepEqual(ca.quadratic(1, 0, 1).complex, [-0, 1]);
+  near(ca.quadratic(1, -1e8, 1).roots[0], 1e-8, 1e-20, 'stable small root');
+  assert.deepEqual(ca.quadratic(0, 2, -4).roots, [2]);
+  assert.equal(ca.toRoman(2026), 'MMXXVI'); assert.equal(ca.fromRoman('mcmxciv'), 1994); assert.throws(() => ca.fromRoman('IIII'), /IV/); assert.throws(() => ca.toRoman(4000));
+  // statistics (spreadsheet PERCENTILE.INC values)
+  assert.equal(ca.percentile([1, 2, 3, 4], 0.25), 1.75); const st = ca.stats([2, 4, 4, 4, 5, 5, 7, 9]);
+  assert.equal(Math.sqrt(st.varP), 2); assert.deepEqual(st.modes, [4]); assert.equal(st.median, 4.5);
+  // dates (UTC day numbers: no time-zone or daylight-saving drift)
+  const D = (s) => lib.day(s, 'date');
+  assert.deepEqual(ca.ymdDiff(D('2000-01-15'), D('2026-12-14')), { years: 26, months: 10, days: 29 });
+  assert.deepEqual(ca.ymdDiff(D('2000-01-31'), D('2000-02-29')), { years: 0, months: 1, days: 0 });
+  assert.deepEqual(ca.ymdDiff(D('2001-01-31'), D('2001-03-01')), { years: 0, months: 1, days: 1 });
+  assert.equal(ca.workingDays(D('2026-12-14'), D('2026-12-21')), 5); assert.equal(ca.workingDays(D('2026-12-19'), D('2026-12-21')), 0);
+  assert.equal(lib.ymd(ca.addWorkingDays(D('2026-12-18'), 1)), '2026-12-21'); assert.equal(lib.ymd(ca.addWorkingDays(D('2026-12-21'), -1)), '2026-12-18');
+  assert.deepEqual(ca.isoWeek(D('2021-01-03')), [2020, 53]); assert.deepEqual(ca.isoWeek(D('2021-01-04')), [2021, 1]); assert.deepEqual(ca.isoWeek(D('2026-12-31')), [2026, 53]);
+  assert.throws(() => D('2026-02-30'), /not a real date/);
+  assert.equal(ca.parseDuration('1:30'), 5400); assert.equal(ca.parseDuration('2h 15m'), 8100); assert.equal(ca.parseDuration('-0:20'), -1200);
+  assert.equal(ca.parseDuration('45m'), 2700); assert.equal(ca.parseDuration('1:02:03'), 3723); assert.throws(() => ca.parseDuration('abc'), lib.InputError);
+  assert.equal(ca.hms(-90), '-0:01:30');
+  // units and body
+  near(ca.convert(100, 'Temperature', 'c', 'f'), 212, 1e-9); near(ca.convert(-40, 'Temperature', 'f', 'c'), -40, 1e-9); near(ca.convert(1, 'Length', 'mi', 'km'), 1.609344, 1e-12);
+  near(ca.convert(1, 'Data', 'GiB', 'GB'), 1.073741824, 1e-12); near(ca.convert(1, 'Volume', 'ukgal', 'gal'), 1.200949925, 1e-8);
+  assert.equal(ca.bmr('male', 70, 175, 30), 1648.75); assert.equal(ca.bmr('female', 60, 165, 40), 1270.25);
+  // every kit tool: listed once, has code and real page text, and computes on its default inputs
+  const ids = KIT.map((k) => k.id);
+  assert.equal(new Set(ids).size, ids.length, 'kit ids are unique');
+  for (const id of ids) assert.ok(!TOOLS.some((x) => x.id === id), `${id} clashes with a PDF/image tool`);
+  for (const s of Object.values(SECTIONS)) assert.ok(!TOOLS.some((x) => x.id === s.path) && !ids.includes(s.path), `section path ${s.path} clashes`);
+  assert.deepEqual(Object.keys(KIT_DEFS).sort(), [...ids].sort(), 'every listed kit tool has code, and no code is unlisted');
+  const { kitInfoHTML } = await import('./src/shell.js');
+  for (const k of KIT) {
+    const d = KIT_DEFS[k.id];
+    for (const [, h2] of kitInfoHTML(k, d.content).matchAll(/<h2>(.*?)<\/h2>/g)) assert.ok(!/\b[a-z][A-Z]|the \w+ the /.test(h2) && !/use the (split|amount|gcd)/i.test(h2), `${k.id} heading reads badly: ${h2}`);
+    assert.ok(d.content?.steps?.length >= 3 && d.content.about?.length >= 2, `${k.id} needs steps and about text`);
+    const v = Object.fromEntries(d.fields.map((x) => [x.key, x.def === 'today' ? '2026-12-14' : x.def]));
+    const vis = Object.fromEntries(d.fields.filter((x) => !x.when || Object.entries(x.when).every(([kk, w]) => String(v[kk]) === String(w))).map((x) => [x.key, v[x.key]]));
+    const r = d.compute(vis);
+    assert.ok(r.items.length && r.items.every(([a, b]) => typeof a === 'string' && typeof b === 'string' && b.length), `${k.id} gives labelled text results`);
+    // and an empty form gives a friendly message, never a crash
+    const empty = Object.fromEntries(Object.keys(vis).map((kk) => [kk, '']));
+    try { d.compute(empty); } catch (e) { assert.ok(e instanceof lib.InputError, `${k.id} with empty fields threw ${e}`); }
+  }
+}
+
 console.log('check.mjs: all ops checks passed');

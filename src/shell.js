@@ -5,6 +5,7 @@ import { TOOL_CONTENT } from './content.js';
 import { pageHTML, SOURCE_URL } from './pages.js';
 import { workflowCard } from './workflows.js';
 import { SIZE_RESULTS } from './size-results.js';
+import { KIT, SECTIONS, kitById, sectionByPath, kitColor } from './kit/registry.js';
 
 export { SOURCE_URL };
 const GITHUB_MARK = '<svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
@@ -27,6 +28,7 @@ export const headerHTML = () => `<header class="top">
       <div><span class="dh">Convert from PDF</span>${CONVERT_FROM.map(link).join('')}</div></div></div>
     <div class="menu"><button aria-expanded="false">All PDF tools ▾</button><div class="drop cols mega">
       ${Object.entries(CATS).map(([k, c]) => `<div><span class="dh">${c.label}</span>${TOOLS.filter((t) => t.cat === k && !t.variant).map((t) => link(t.id)).join('')}</div>`).join('')}
+      <div><span class="dh">More free tools</span>${Object.values(SECTIONS).map((s) => `<a href="/${s.path}"><span class="mini" style="--c:${s.color}">${KIT.find((x) => SECTIONS[x.sec] === s).glyph}</span>${esc(s.label)}</a>`).join('')}</div>
     </div></div>
   </nav>
   <a class="gh" href="${SOURCE_URL}" rel="noopener" title="PDFturtle is open source: view the code on GitHub" aria-label="PDFturtle is open source: view the code on GitHub">${GITHUB_MARK}</a>
@@ -54,9 +56,12 @@ export const homeMainHTML = () => `<main class="home">
   <p class="lead">Every tool you need to use PDFs, at your fingertips. All are 100% free and run in your browser — merge, split, compress, convert, rotate, unlock and watermark PDFs with just a few clicks.</p>
   <div class="trust"><span>🔒 Most tools run in your browser: your files never leave your device</span>
     <a href="${SOURCE_URL}" rel="noopener">Open source: read every line of the code</a><span>No sign-up, no watermark</span></div>
+  <form class="tool-search" role="search"><input type="search" aria-label="Search all tools" placeholder="Search ${TOOLS.filter((t) => !t.variant).length + KIT.length} tools: loan, merge, 50 KB, percentage…" autocomplete="off"></form>
+  <div class="search-results" hidden></div>
   <div class="pills"><button class="on" data-f="all">All</button><button data-f="workflows">Workflows</button>${Object.entries(CATS).map(([k, c]) => `<button data-f="${k}">${c.label}</button>`).join('')}</div>
   <div class="grid">${HOME_ORDER.map(byId).concat(TOOLS.filter((t) => !HOME_ORDER.includes(t.id) && !t.variant)).map(card).join('')}${workflowCard()}</div>
   <section class="home-more">
+    <h2>More free tools</h2><div class="grid sections">${Object.entries(SECTIONS).map(([k, s]) => sectionCard(k, s)).join('')}</div>
     <h2>Compress a PDF to a specific size</h2><div class="chips">${SIZE_PAGES.map(([, slug]) => link(`compress-pdf-to-${slug}`)).join('')}</div>
     <h2>Convert PDF to images</h2><div class="chips">${['pdf-to-jpg', 'pdf-to-png', 'extract-images-from-pdf'].map(link).join('')}</div>
     <h2>Compress an image to a specific size</h2><div class="chips">${IMAGE_SIZE_PAGES.map((kb) => link(`compress-image-to-${kb}kb`)).join('')}</div>
@@ -64,6 +69,35 @@ export const homeMainHTML = () => `<main class="home">
     <h2>Compress a PDF for an exam form</h2><div class="chips">${EXAM_PAGES.map(([slug]) => link(`compress-pdf-for-${slug}`)).join('')}</div>
   </section>
 </main>`;
+
+// ---------- "type in, get the result" tools (kit/*) ----------
+export const kitLink = (t) => `<a href="/${t.id}"><span class="mini" style="--c:${kitColor(t)}">${t.glyph}</span>${esc(t.name)}</a>`;
+export const kitCard = (t) => `<a class="card" href="/${t.id}" data-cat="${t.sec}">
+  <span class="ico" style="--c:${kitColor(t)}">${t.glyph}</span>
+  <h2>${esc(t.name)}</h2><p>${esc(t.desc)}</p></a>`;
+const sectionCard = (k, s) => `<a class="card" href="/${s.path}"><span class="ico" style="--c:${s.color}">${KIT.find((x) => x.sec === k).glyph}</span>
+  <h2>${esc(s.label)}</h2><p>${KIT.filter((x) => x.sec === k).length} tools. ${esc(s.lead)}</p></a>`;
+export const kitHeadHTML = (t) => `<h1>${esc(t.name)}</h1><p class="lead">${esc(t.desc)}</p>`;
+// How-to steps, explanation and related tools under a kit tool. c = the tool's content from kit/<section>.js.
+export function kitInfoHTML(t, c) {
+  if (!c) return '';
+  const s = SECTIONS[t.sec], related = KIT.filter((x) => x.sec === t.sec && x.id !== t.id).slice(0, 10);
+  // "Loan calculator" -> "the loan calculator", but "BMI calculator" keeps its capitals.
+  const the = `the ${/^.[a-z]/.test(t.name) ? t.name[0].toLowerCase() + t.name.slice(1) : t.name}`;
+  return `<section class="tool-info">
+  <h2>${esc(c.howTo || `How to use ${the}`)}</h2><ol>${c.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+  <h2>${esc(c.aboutTitle || `About ${the}`)}</h2>${c.about.map((p) => `<p>${esc(p)}</p>`).join('')}
+  <p>Everything is worked out in your browser: nothing you type is sent to a server.</p>
+  <h2>More ${esc(s.label.toLowerCase())}</h2><div class="chips">${related.map(kitLink).join('')}<a href="/${s.path}">See all ${KIT.filter((x) => x.sec === t.sec).length}</a></div>
+</section>`;
+}
+export const sectionMainHTML = (k) => { const s = SECTIONS[k]; return `<main class="home section-page"><h1>${esc(s.label)}</h1><p class="lead">${esc(s.lead)}</p>
+  <div class="grid">${KIT.filter((x) => x.sec === k).map(kitCard).join('')}</div></main>`; };
+// Everything the home search can find: PDF and image tools (size and format pages too) and kit tools.
+export const searchIndex = () => [
+  ...TOOLS.map((t) => ({ href: `/${t.id}`, name: t.name, desc: t.desc, keys: '', glyph: t.glyph, color: color(t), variant: !!t.variant })),
+  ...KIT.map((t) => ({ href: `/${t.id}`, name: t.name, desc: t.desc, keys: t.keys, glyph: t.glyph, color: kitColor(t), variant: false })),
+];
 
 // "How to merge PDF", "How to convert PDF to Word", "How to use AI Summarizer".
 const howTo = (t) => (/^(AI |PDF Forms)/.test(t.name) ? `How to use ${t.name}`
@@ -122,11 +156,16 @@ export const toolHeadHTML = (t) => `<h1>${esc(t.name)}</h1><p class="lead">${esc
 export { pickLabel };
 
 // Static <main> for a path, for the server to prerender (the browser replaces it on load).
-export function mainHTML(pathname) {
+// kitContent(id) gives a kit tool's page text; the server passes it (the browser loads it with the tool).
+export function mainHTML(pathname, kitContent = () => null) {
   let id;
   try { id = decodeURIComponent(pathname).replace(/^\/+|\/+$/g, ''); } catch { return null; }
   if (!id) return homeMainHTML();
   const t = byId(id);
+  const k = !t && kitById(id);
+  if (k) return `<main class="pick kit">${kitHeadHTML(k)}${kitInfoHTML(k, kitContent(k.id))}</main>`;
+  const sec = sectionByPath(id);
+  if (sec) return sectionMainHTML(sec[0]);
   if (t) return `<main class="pick">${toolHeadHTML(t)}<span class="bigbtn">${esc(pickLabel(t))}</span>${toolInfoHTML(t)}</main>`;
   if (id.startsWith('page/')) return pageHTML(id.slice(5));
   if (id === 'workflows') return '<main class="pick"><h1>Workflows</h1><p class="lead">Chain your favourite PDF tools into a workflow, save it, and run it on any files in one click.</p></main>';

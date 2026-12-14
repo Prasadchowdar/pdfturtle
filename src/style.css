@@ -20,6 +20,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font: 400 16px/20px var(--font); min-height: 100vh; -webkit-font-smoothing: antialiased; }
 #app { display: flex; flex-direction: column; min-height: 100vh; }
 main { flex: 1; }
@@ -339,3 +340,33 @@ nav > a, .menu > button { white-space: nowrap; }
 }
 /* Fill the column but never exceed it: as shrink-to-fit flex items, a wide table or code block widened the page on phones. */
 .page-body, .tool-info { width: 100%; box-sizing: border-box; }
+
+/* ---------- search and "type in, get the result" tools (kit) ---------- */
+.tool-search { max-width: 640px; margin: 8px auto 20px; padding: 0 16px; }
+.tool-search input { width: 100%; height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 9999px; font: inherit; font-size: 17px; color: var(--ink-head); background: var(--panel); }
+.tool-search input:focus { outline: 0; border-color: var(--ink-head); }
+.search-results .muted { margin: 8px 0 48px; }
+.home-more .grid.sections { padding: 0; margin-bottom: 8px; }
+.kit-box { width: 100%; max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; text-align: left; }
+.kit-box > .muted, .kit-box > .err { grid-column: 1 / -1; }
+.kit-form, .kit-out { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+.kit-out { position: sticky; top: 76px; }
+.kit-main { display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.kit-main span { font-size: 14px; color: var(--muted); }
+.kit-main output { font-size: 30px; line-height: 38px; font-weight: 600; color: var(--ink-head); overflow-wrap: anywhere; }
+.kit-list { margin: 10px 0 0; }
+.kit-list div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid #ececf2; font-size: 15px; }
+.kit-list dt { color: var(--ink); }
+.kit-list dd { margin: 0; color: var(--ink-head); font-weight: 600; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.kit-note { font-size: 13px; line-height: 18px; color: var(--muted); margin: 12px 0 0; }
+.kit-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.kit-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink-head); cursor: pointer; }
+.kit-btn:hover { border-color: var(--ink-head); }
+.kit-table { font-variant-numeric: tabular-nums; }
+.kit-out .results-wrap { max-height: 420px; overflow: auto; }
+.kit .tool-info { margin-top: 40px; }
+@media (max-width: 760px) {
+  .kit-box { grid-template-columns: 1fr; }
+  .kit-out { position: static; }
+  .kit-main output { font-size: 26px; line-height: 32px; }
+}

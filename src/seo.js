@@ -3,6 +3,7 @@
 import { TOOLS } from './tools.js';
 import { PAGE_TITLES } from './pages.js';
 import { TOOL_CONTENT, PAGE_META } from './content.js';
+import { KIT, SECTIONS, kitById, sectionByPath } from './kit/registry.js';
 
 const HOME = {
   title: 'PDFturtle: free online PDF tools in your browser',
@@ -22,6 +23,10 @@ export function metaFor(pathname) {
   if (!id) return { ...HOME, path: '/', index: true, kind: 'home' };
   const t = TOOLS.find((x) => x.id === id);
   if (t) return { title: TOOL_CONTENT[t.id]?.title ? `${TOOL_CONTENT[t.id].title} · PDFturtle` : `${t.name} online, free · PDFturtle`, description: TOOL_CONTENT[t.id]?.meta || t.desc, path: `/${id}`, index: !t.unavailable, kind: 'tool', tool: t };
+  const k = kitById(id);
+  if (k) return { title: `${k.name}: free online, no sign-up · PDFturtle`, description: `${k.desc} Free, instant and private: it runs in your browser.`, path: `/${id}`, index: true, kind: 'tool', tool: k };
+  const sec = sectionByPath(id);
+  if (sec) return { title: `${sec[1].label}: free online tools · PDFturtle`, description: sec[1].lead, path: `/${id}`, index: true, kind: 'page', name: sec[1].label };
   const slug = id.startsWith('page/') ? id.slice(5) : id;
   if ((id.startsWith('page/') && PAGE_TITLES[slug]) || id === 'workflows') {
     const [title, description] = PAGE_META[slug] || [`${PAGE_TITLES[slug]} · PDFturtle`, HOME.description];
@@ -55,4 +60,4 @@ export function jsonLd(m, base) {
 }
 
 // Every indexable path, for sitemap.xml.
-export const indexablePaths = () => ['/', ...TOOLS.filter((t) => !t.unavailable).map((t) => `/${t.id}`), '/workflows', ...Object.keys(PAGE_TITLES).map((s) => `/page/${s}`)];
+export const indexablePaths = () => ['/', ...TOOLS.filter((t) => !t.unavailable).map((t) => `/${t.id}`), ...Object.values(SECTIONS).map((s) => `/${s.path}`), ...KIT.map((t) => `/${t.id}`), '/workflows', ...Object.keys(PAGE_TITLES).map((s) => `/page/${s}`)];

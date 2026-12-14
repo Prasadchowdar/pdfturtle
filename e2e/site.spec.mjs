@@ -57,6 +57,7 @@ test('every page fits a phone screen (no sideways scrolling)', async ({ page, re
   const wide = [];
   for (const p of [...paths, '/login', '/signup', '/workflows']) {
     await page.goto(p);
+    await page.locator('.kit-box[aria-busy]').waitFor({ state: 'detached', timeout: 10_000 }); // kit tools: wait for the answer
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     if (w > 360) wide.push(`${p} (${w}px)`);
   }
@@ -121,6 +122,7 @@ for (const [label, width] of [['phone', 360], ['desktop', 1280]]) {
     const bad = [];
     for (const p of paths) {
       await page.goto(p);
+      await page.locator('.kit-box[aria-busy]').waitFor({ state: 'detached', timeout: 10_000 });
       for (const o of await overlapsHere(page)) bad.push(`${p}: ${o}`);
     }
     expect(bad).toEqual([]);

@@ -5,6 +5,9 @@ import { headerHTML, footerHTML, homeMainHTML, toolHeadHTML, toolInfoHTML, pickL
 import { accountHeader, authView } from './account.js';
 import { pageView } from './pages.js';
 import { go, metaFor } from './seo.js';
+import { kitPage } from './kitview.js';
+import { kitById, sectionByPath } from './kit/registry.js';
+import { searchIndex, sectionMainHTML } from './shell.js';
 const openPdf = async (...a) => (await engine()).r.openPdf(...a);
 const renderToWidth = async (...a) => (await engine()).r.renderToWidth(...a);
 const normalizeImage = async (...a) => (await engine()).r.normalizeImage(...a);
@@ -32,9 +35,32 @@ function home() {
     const f = e.target.dataset.f;
     if (!f) return;
     main.querySelectorAll('.pills button').forEach((b) => b.classList.toggle('on', b === e.target));
-    main.querySelectorAll('.card').forEach((c) => (c.hidden = f !== 'all' && c.dataset.cat !== f));
+    main.querySelectorAll('.grid:not(.sections) > .card').forEach((c) => (c.hidden = f !== 'all' && c.dataset.cat !== f));
   };
+  wireSearch(main);
   frame(main);
+}
+
+// Home search: every tool, matched on name, description and search words; all typed words must match.
+let index;
+function wireSearch(main) {
+  const input = main.querySelector('.tool-search input'), out = main.querySelector('.search-results');
+  const rest = [...main.querySelectorAll('.pills, .grid:not(.sections), .home-more')];
+  // Enter opens the first match.
+  main.querySelector('.tool-search').addEventListener('submit', (e) => { e.preventDefault(); const first = out.querySelector('a.card'); if (first) go(first.getAttribute('href')); });
+  input.addEventListener('input', () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    rest.forEach((el) => { el.hidden = words.length > 0; });
+    out.hidden = !words.length;
+    if (!words.length) return out.replaceChildren();
+    index ??= searchIndex().map((x) => ({ ...x, hay: `${x.name} ${x.desc} ${x.keys} ${x.href.slice(1).replace(/-/g, ' ')}`.toLowerCase() }));
+    const hits = index.filter((x) => words.every((w) => x.hay.includes(w)))
+      .sort((a, b) => (b.name.toLowerCase().includes(words[0]) - a.name.toLowerCase().includes(words[0])) || (a.variant - b.variant))
+      .slice(0, 40);
+    out.replaceChildren(hits.length
+      ? h(`<div class="grid">${hits.map((x) => `<a class="card" href="${x.href}"><span class="ico" style="--c:${x.color}">${x.glyph}</span><h2>${esc(x.name)}</h2><p>${esc(x.desc)}</p></a>`).join('')}</div>`)
+      : h(`<p class="muted">No tool matches "${esc(input.value.trim())}". Try a shorter word.</p>`));
+  });
 }
 
 // ---------- tool page ----------
@@ -583,6 +609,8 @@ function route() {
   else if (id === 'login' || id === 'signup') authView(frame, id);
   else if (id.startsWith('page/') && pageView(frame, id.slice(5))) { window.scrollTo(0, 0); return; }
   else if (t) toolPage(t);
+  else if (kitById(id)) { S = null; void kitPage(frame, kitById(id)); }
+  else if (sectionByPath(id)) { S = null; frame(h(sectionMainHTML(sectionByPath(id)[0]))); }
   else home();
   if (wf) document.title = `${wf.name} · PDFturtle`;
   window.scrollTo(0, 0);
@@ -635,4 +663,5 @@ document.addEventListener('click', (e) => {
 });
 window.addEventListener('popstate', route);
 route();
-setTimeout(() => void engine(), 1500); // warm the PDF engines once the page is up
+// Warm the PDF engines once the page is up, except on calculator pages that never need them.
+setTimeout(() => { const id = location.pathname.replace(/^\/+|\/+$/g, ''); if (!kitById(id) && !sectionByPath(id)) void engine(); }, 1500);

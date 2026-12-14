@@ -18,6 +18,7 @@ import * as acct from './accounts.mjs';
 import { metaFor, indexablePaths, jsonLd } from './src/seo.js';
 import { compressArgs } from './src/gs-args.js';
 import { headerHTML, footerHTML, mainHTML, homeMainHTML } from './src/shell.js';
+import { KIT_DEFS } from './src/kit/all.js';
 
 const exec = promisify(execFile);
 const PORT = +process.env.PORT || 5179;
@@ -323,7 +324,7 @@ async function serveStatic(req, res, pathname) {
     if (!m) status = 404;
     // Without PDFTURTLE_SITE_URL the absolute links come from the Host header, so those pages aren't cached.
     cacheKey = SITE_URL ? (m ? m.path : '404') : null;
-    const body = headerHTML() + (mainHTML(pathname) || homeMainHTML()) + footerHTML();
+    const body = headerHTML() + (mainHTML(pathname, (id) => KIT_DEFS[id]?.content) || homeMainHTML()) + footerHTML();
     data = Buffer.from(data.toString('utf8')
       .replace(/<title>[\s\S]*?<\/title>\s*<meta name="description"[^>]*>/, () => headTags(m, siteBase(req)))
       .replace('<div id="app"></div>', () => `<div id="app">${body}</div>`));
