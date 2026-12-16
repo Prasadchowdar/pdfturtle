@@ -7,6 +7,8 @@ export const SECTIONS = {
     lead: 'Loans, interest, savings, prices, margins and ad metrics: free calculators that work out the numbers in your browser.' },
   calc: { label: 'Calculators & converters', path: 'calculators', color: '#b4541f',
     lead: 'Percentages, fractions, dates, health, units and a scientific calculator: free, instant and private.' },
+  util: { label: 'Everyday utilities', path: 'utilities', color: '#5b45b0',
+    lead: 'QR codes, barcodes, timers, random pickers, time zones and link tagging: free tools that run in your browser.' },
 };
 
 // [id, section, glyph, name, short description, search words]
@@ -37,6 +39,8 @@ const ROWS = [
   ['amount-in-words', 'finance', 'Ⓐ', 'Amount in words', 'Write a number or an amount of money in words, for cheques and invoices.', 'number to words cheque check spell out lakh crore'],
   ['electricity-cost-calculator', 'finance', 'ϟ', 'Electricity cost calculator', 'What an appliance costs to run per day, month and year.', 'power energy kwh watt bill'],
   ['fuel-cost-calculator', 'finance', '⇢', 'Fuel cost calculator', 'The fuel and money a trip needs, in litres or gallons, km or miles.', 'petrol gas trip mpg mileage'],
+  ['invoice-generator', 'finance', '❏', 'Invoice generator', 'Make an invoice, quote or receipt as a PDF, with discount and tax worked out.', 'invoice maker receipt quote estimate bill template pdf'],
+  ['expense-report', 'finance', '≡', 'Expense report', 'List expenses, total them by category, and download a PDF or CSV report.', 'expenses reimbursement claim receipts travel report'],
   // ---------- calculators & converters ----------
   ['percentage-calculator', 'calc', '%', 'Percentage calculator', 'X% of Y, what percent X is of Y, percentage change and more.', 'percent increase decrease change'],
   ['fraction-calculator', 'calc', '½', 'Fraction calculator', 'Add, subtract, multiply and divide fractions, simplified, with mixed numbers.', 'fractions simplify mixed number'],
@@ -54,6 +58,17 @@ const ROWS = [
   ['pace-calculator', 'calc', '⚑', 'Running pace calculator', 'Pace per km and per mile, speed, and finish times for common races.', 'running pace speed marathon 5k'],
   ['resolution-calculator', 'calc', '▣', 'Resolution & print size calculator', 'Megapixels, aspect ratio and print size of an image at any DPI.', 'megapixels aspect ratio dpi print size'],
   ['unit-converter', 'calc', '⇋', 'Unit converter', 'Length, weight, temperature, volume, area, speed and data units.', 'convert metric imperial length weight temperature'],
+  // ---------- everyday utilities ----------
+  ['qr-generator', 'util', '⊞', 'QR code generator', 'Make a QR code for a link, text, Wi-Fi, email, phone or contact card, as PNG or SVG.', 'qr code maker wifi vcard link url'],
+  ['qr-scanner', 'util', '⌕', 'QR code scanner', 'Read a QR code from a photo, a screenshot or your camera, right in the browser.', 'qr reader scan decode camera image'],
+  ['barcode-generator', 'util', '⦀', 'Barcode generator', 'Code 128, EAN-13, UPC-A, Code 39 and ITF-14 barcodes, with the check digit worked out.', 'barcode ean upc code128 product label sku'],
+  ['countdown-timer', 'util', '◔', 'Countdown timer', 'A timer for any length of time or to a date, with a beep at the end.', 'timer countdown alarm event online timer'],
+  ['pomodoro-timer', 'util', '◕', 'Pomodoro timer', 'Focus in 25-minute blocks with short and long breaks, and a beep when each ends.', 'pomodoro focus study timer productivity'],
+  ['random-number', 'util', '#', 'Random number generator', 'Fair random numbers in any range, with or without repeats.', 'rng dice lottery random integer draw'],
+  ['random-picker', 'util', '☰', 'Random name picker', 'Pick winners from a list, shuffle it, or split it into fair teams.', 'raffle giveaway draw shuffle teams wheel name picker'],
+  ['random-color', 'util', '◐', 'Random colour generator', 'Random colours in HEX, RGB or HSL, from pastel to vivid.', 'color palette hex rgb random colour generator'],
+  ['timezone-converter', 'util', '⊙', 'Time zone converter', 'Convert a time between any two time zones, with daylight saving worked out.', 'time zone world clock meeting planner utc gmt est ist'],
+  ['utm-builder', 'util', '⇥', 'UTM link builder', 'Add utm_source, medium and campaign tags to a link for your analytics.', 'utm campaign url builder google analytics tracking link'],
 ];
 
 export const KIT = ROWS.map(([id, sec, glyph, name, desc, keys]) => ({ id, sec, glyph, name, desc, keys, kit: true }));
@@ -62,5 +77,5 @@ export const sectionByPath = (path) => Object.entries(SECTIONS).find(([, s]) => 
 export const kitColor = (t) => SECTIONS[t.sec].color;
 
 // The section's code, loaded on demand (Vite splits each into its own file).
-const LOADERS = { finance: () => import('./finance.js'), calc: () => import('./calculators.js') };
+const LOADERS = { finance: () => import('./finance.js'), calc: () => import('./calculators.js'), util: () => import('./utilities.js') };
 export const loadSection = (sec) => LOADERS[sec]();

@@ -70,9 +70,14 @@ apply. Home has a search box over every tool; sections have pages (/calculators,
 
 Batch 3 (done 2026-12-14): 25 finance/business + 16 calculators (41 tools, 2 section pages).
 Remaining new tools by batch, in order:
-- 3b utilities: qr-generator, barcode-generator (need an MIT library), qr-scanner (camera), countdown-timer,
-  pomodoro-timer, random-number, random-picker, random-color, timezone-converter, invoice-generator and
-  expense-report (PDF out), utm-builder.
+Batch 3b (done 2026-12-16): 12 tools. /utilities section (qr-generator, qr-scanner, barcode-generator,
+  countdown-timer, pomodoro-timer, random-number, random-picker, random-color, timezone-converter, utm-builder)
+  and two finance tools (invoice-generator: invoice/quote/receipt PDF; expense-report: PDF + CSV).
+  Libraries: qrcode (MIT), jsqr (Apache-2.0, loaded only when scanning), jsbarcode (MIT).
+  Framework additions: def.live({host, signal, values}) -> { update(values, ok, result) } for widgets that
+  run (timers, camera); a def with no compute is live-only. Results can carry image (SVG -> PNG/SVG download),
+  swatches, again (re-roll button) and files with lazy make(). kit/pdfdoc.js makeDoc() draws business PDFs
+  (any script via text.js). leaveKit() aborts timers, sound and camera when the route changes.
 - 4 text (12), 5 developer (48) + data (24), 6 security (2 + modes), 7 image gaps (13), 8 design (39),
   social (4), files (5), 9 media (20: ffmpeg.wasm; test COOP/COEP against Google sign-in first).
 

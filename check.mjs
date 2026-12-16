@@ -444,13 +444,104 @@ for (const line of MIXED) assert.equal(await firefox(await ops.layoutText([{ tex
     for (const [, h2] of kitInfoHTML(k, d.content).matchAll(/<h2>(.*?)<\/h2>/g)) assert.ok(!/\b[a-z][A-Z]|the \w+ the /.test(h2) && !/use the (split|amount|gcd)/i.test(h2), `${k.id} heading reads badly: ${h2}`);
     assert.ok(d.content?.steps?.length >= 3 && d.content.about?.length >= 2, `${k.id} needs steps and about text`);
     const v = Object.fromEntries(d.fields.map((x) => [x.key, x.def === 'today' ? '2026-12-14' : x.def]));
-    const vis = Object.fromEntries(d.fields.filter((x) => !x.when || Object.entries(x.when).every(([kk, w]) => String(v[kk]) === String(w))).map((x) => [x.key, v[x.key]]));
+    const vis = Object.fromEntries(d.fields.filter((x) => !x.when || Object.entries(x.when).every(([kk, w]) => [w].flat().map(String).includes(String(v[kk])))).map((x) => [x.key, v[x.key]]));
+    if (!d.compute) { assert.equal(typeof d.live, 'function', `${k.id} has neither compute nor live`); continue; }
     const r = d.compute(vis);
     assert.ok(r.items.length && r.items.every(([a, b]) => typeof a === 'string' && typeof b === 'string' && b.length), `${k.id} gives labelled text results`);
     // and an empty form gives a friendly message, never a crash
     const empty = Object.fromEntries(Object.keys(vis).map((kk) => [kk, '']));
     try { d.compute(empty); } catch (e) { assert.ok(e instanceof lib.InputError, `${k.id} with empty fields threw ${e}`); }
   }
+}
+
+// Everyday utilities, invoices and expense reports (kit/utilities.js, kit/finance.js, kit/pdfdoc.js).
+{
+  const u = await import('./src/kit/utilities.js'), fi = await import('./src/kit/finance.js'), lib = await import('./src/kit/lib.js');
+  const jsQR = (await import('jsqr')).default;
+  // QR: what we encode, an independent decoder reads back exactly (UTF-8 in every script, emoji, URLs).
+  const decode = (m) => {
+    const sc = 4, q = 4, W = (m.n + 2 * q) * sc, px = new Uint8ClampedArray(W * W * 4).fill(255);
+    for (let y = 0; y < m.n; y++) for (let x = 0; x < m.n; x++) if (m.data[y * m.n + x]) for (let dy = 0; dy < sc; dy++) for (let dx = 0; dx < sc; dx++) { const i = (((y + q) * sc + dy) * W + (x + q) * sc + dx) * 4; px[i] = px[i + 1] = px[i + 2] = 0; }
+    return jsQR(px, W, W)?.data;
+  };
+  for (const s of ['HELLO WORLD', 'https://pdfturtle.com/loan-calculator?a=1&b=2#x', 'é 漢字 🙂 नमस्ते مرحبا', 'WIFI:T:WPA;S:My\\;Net;P:p\\:w;;'])
+    for (const ecl of ['L', 'H']) assert.equal(decode(u.qrMatrix(s, ecl)), s, `QR round trip ${s} ${ecl}`);
+  assert.throws(() => u.qrMatrix('x'.repeat(8000)), lib.InputError);
+  assert.throws(() => u.qrSvg(u.qrMatrix('a'), '#000"/><script>', '#fff'), lib.InputError, 'colours are checked before going into the SVG');
+  assert.match(u.qrSvg(u.qrMatrix('a')), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+"/);
+  assert.equal(u.qrPayload({ type: 'wifi', ssid: 'Café;1', pass: 'a"b:c', security: 'WPA', hidden: true }), 'WIFI:T:WPA;S:Café\\;1;P:a\\"b\\:c;H:true;;');
+  assert.equal(u.qrPayload({ type: 'wifi', ssid: 'Open', pass: '', security: 'nopass' }), 'WIFI:T:nopass;S:Open;;');
+  assert.equal(u.qrPayload({ type: 'email', to: 'a@b.co', subject: 'Hi & bye', body: '' }), 'mailto:a@b.co?subject=Hi%20%26%20bye');
+  assert.equal(u.qrPayload({ type: 'sms', phone: '+1 (555) 010-2030', message: 'Hey' }), 'SMSTO:+15550102030:Hey');
+  assert.match(u.qrPayload({ type: 'vcard', name: 'Ada Lovelace', org: 'A, B; C', phone: '', email: '', url: '' }), /N:Lovelace;Ada;;;\nFN:Ada Lovelace\nORG:A\\, B\\; C/);
+  assert.deepEqual(u.describeScan('WIFI:T:WPA;S:My\\;Net;P:p\\:w;;').fields, [['Network', 'My;Net'], ['Password', 'p:w'], ['Security', 'WPA']]);
+  assert.equal(u.describeScan('javascript:alert(1)').kind, 'Text', 'only http(s) links become links');
+  assert.ok(u.contrast('#000000', '#ffffff') > 20 && u.contrast('#777777', '#888888') < 1.5);
+  // Barcodes: GS1 check digits, and clear messages for what does not fit.
+  assert.equal(u.gs1Check('400638133393'), 1); assert.equal(u.gs1Check('03600029145'), 2); assert.equal(u.gs1Check('9638507'), 4); assert.equal(u.gs1Check('1540014128876'), 3);
+  assert.deepEqual(u.barcodeValue('EAN13', '400638133393'), { value: '4006381333931', check: 1 });
+  assert.deepEqual(u.barcodeValue('UPC', '036000 291452'), { value: '036000291452', check: 2 });
+  assert.throws(() => u.barcodeValue('EAN13', '4006381333932'), /should be 1/);
+  assert.throws(() => u.barcodeValue('EAN13', '12345'), /12 digits/);
+  assert.throws(() => u.barcodeValue('CODE128', 'café'), lib.InputError);
+  assert.equal(u.barcodeValue('CODE39', 'abc-12').value, 'ABC-12'); assert.throws(() => u.barcodeValue('CODE39', 'a_b'), lib.InputError);
+  // Time zones: daylight-saving gap and overlap, half- and quarter-hour offsets.
+  const NY = 'America/New_York', iso = (ms) => new Date(ms).toISOString();
+  assert.equal(iso(u.zonedToInstant('2026-07-01', '09:00', NY).ms), '2026-07-01T13:00:00.000Z');
+  const gap = u.zonedToInstant('2026-03-08', '02:30', NY); assert.ok(gap.gap); assert.equal(iso(gap.ms), '2026-03-08T07:30:00.000Z');
+  const amb = u.zonedToInstant('2026-11-01', '01:30', NY); assert.deepEqual(amb.ambiguous.map(iso), ['2026-11-01T05:30:00.000Z', '2026-11-01T06:30:00.000Z']); assert.equal(iso(amb.ms), '2026-11-01T05:30:00.000Z');
+  assert.equal(u.offsetAt('Asia/Kathmandu', Date.UTC(2026, 0, 1)), 345); assert.equal(u.offsetAt('America/St_Johns', Date.UTC(2026, 0, 1)), -210);
+  assert.equal(iso(u.zonedToInstant('2026-12-16', '00:15', 'Asia/Kolkata').ms), '2026-12-15T18:45:00.000Z');
+  assert.equal(u.fmtOffset(345), 'UTC+5:45'); assert.equal(u.fmtOffset(-210), 'UTC−3:30');
+  assert.throws(() => u.zonedToInstant('2026-12-16', '25:00', NY), lib.InputError);
+  // UTM: keeps the query and the #fragment, replaces old tags, refuses other schemes.
+  assert.equal(u.utmLink({ url: 'example.com/p?a=1&utm_source=old#top', source: 'News Letter', medium: 'Email', campaign: '', lower: true }), 'https://example.com/p?a=1&utm_source=news+letter&utm_medium=email#top');
+  for (const bad of ['javascript:alert(1)', 'ftp://x.com/a', 'notaurl']) assert.throws(() => u.utmLink({ url: bad, source: 's' }), lib.InputError, bad);
+  assert.throws(() => u.utmLink({ url: 'https://x.com', source: '' }), /source/);
+  // Timers: clock text.
+  assert.equal(u.clock(0), '0:00'); assert.equal(u.clock(1), '0:01', 'rounds up so 0:00 means done'); assert.equal(u.clock(3723000), '1:02:03'); assert.equal(u.clock(90061000), '1 day 1:01:01');
+  // Randomness: uniform (no modulo bias), whole range reachable, picks without repeats.
+  const N = 60000, counts = new Array(6).fill(0);
+  for (let i = 0; i < N; i++) counts[lib.randBelow(6)]++;
+  const chi = counts.reduce((s, c) => s + (c - N / 6) ** 2 / (N / 6), 0);
+  assert.ok(chi < 25, `randBelow looks biased: chi² ${chi.toFixed(1)} over ${counts}`);
+  const big = Array.from({ length: 2000 }, () => lib.randUpTo53(2 ** 40));
+  assert.ok(big.every((x) => Number.isInteger(x) && x >= 0 && x < 2 ** 40) && Math.max(...big) > 2 ** 39, 'large ranges reach the top half');
+  const pk = lib.sample(Array.from({ length: 50 }, (_, i) => i), 50); assert.equal(new Set(pk).size, 50);
+  const rn = u.TOOLS['random-number'].compute({ min: '1', max: '10', count: '10', unique: true, sort: true });
+  assert.equal(rn.text, '1\n2\n3\n4\n5\n6\n7\n8\n9\n10'); assert.throws(() => u.TOOLS['random-number'].compute({ min: 1, max: 5, count: 6, unique: true }), /only 5/);
+  const teams = u.TOOLS['random-picker'].compute({ list: 'a\nb\nc\nd\ne\na', mode: 'teams', teams: 2, dedupe: true });
+  assert.equal(teams.items[0][1], '2 teams of 2–3'); assert.equal(teams.items.slice(1).flatMap(([, x]) => x.split(', ')).sort().join(''), 'abcde');
+  assert.equal(u.hslToHex(0, 100, 50), '#ff0000'); assert.equal(u.hslToHex(210, 100, 56), '#1f8fff');
+  // Money parsing and rounding for invoices and expense reports.
+  for (const [s, x] of [['1,234.50', 1234.5], ['1.234,50', 1234.5], ['1 234,5', 1234.5], ['$19.99', 19.99], ['12,5', 12.5], ['1,234', 1234], ['1.234.567', 1234567], ['(10)', -10], ['-5', -5], ['0.125', 0.125], ['₹ 2,50,000', 250000], ['1,23,45,678.90', 12345678.9]])
+    assert.equal(fi.parseAmount(s, 'x'), x, s);
+  for (const bad of ['1,23,4', 'abc', '1.2.3', '']) assert.throws(() => fi.parseAmount(bad, 'the price'), fi.InputError ?? lib.InputError, bad);
+  assert.equal(fi.roundMinor(0.1 * 3 * 100), 30); assert.equal(fi.roundMinor(100.5), 101); assert.equal(fi.roundMinor(-100.5), -101); assert.equal(fi.roundMinor(1.005 * 100), 101);
+  assert.equal(fi.currencyOf('jpy').digits, 0); assert.equal(fi.currencyOf('KWD').digits, 3); assert.equal(fi.currencyOf('usd').digits, 2);
+  assert.throws(() => fi.currencyOf('US'), lib.InputError); assert.throws(() => fi.currencyOf('ZZZ'), lib.InputError);
+  const inv = fi.TOOLS['invoice-generator'].compute({ kind: 'invoice', number: 'INV/7', issued: '2026-12-16', terms: 14, from: 'A', to: 'B', items: 'Design | 1 | 1200\nHosting\t12\t15.50\nCredit | 1 | -0.005', currency: 'USD', discount: 10, taxLabel: 'VAT', tax: 20, notes: '', paper: 'A4' });
+  const sub = 120000 + 18600 - 1, disc = Math.round(sub * 0.1), tax = Math.round((sub - disc) * 0.2);
+  assert.equal(inv.items[0][1], new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format((sub - disc + tax) / 100), 'invoice total in whole cents');
+  assert.equal(inv.files[0].name, 'invoice-INV-7.pdf');
+  assert.throws(() => fi.TOOLS['invoice-generator'].compute({ kind: 'invoice', issued: '2026-12-16', items: 'only one column', currency: 'USD' }), /Line 1/);
+  const jp = fi.TOOLS['invoice-generator'].compute({ kind: 'quote', issued: '2026-12-16', valid: 30, items: '寿司 | 3 | 1,980', currency: 'JPY', tax: 10 });
+  assert.equal(jp.items[0][1], new Intl.NumberFormat(undefined, { style: 'currency', currency: 'JPY' }).format(6534));
+  const exp = fi.TOOLS['expense-report'].compute({ name: 'x', period: 'Dec', items: '2026-12-02 | Taxi | Travel | 23.40\nLunch | Meals | 48\n@SUM(A1) | Other | 1.10', currency: 'EUR', notes: '', paper: 'A4' });
+  const csv = exp.files[1].data;
+  assert.ok(csv.startsWith('\uFEFFDate,Description') && csv.includes("'@SUM(A1)") && csv.includes(',Lunch,Meals,48.00,EUR'), 'CSV is spreadsheet-safe');
+  assert.equal(fi.csvCell('-12.5'), '-12.5'); assert.equal(fi.csvCell('=1+1'), "'=1+1"); assert.equal(fi.csvCell('a,"b"'), '"a,""b"""');
+  // The PDF itself: multi-page, any script, text that copies back out.
+  const { makeDoc } = await import('./src/kit/pdfdoc.js');
+  const rows = Array.from({ length: 60 }, (_, i) => [`Item ${i} with a long description that wraps onto a second line`, '1', '₹1,000.00', '₹1,000.00']);
+  rows.push(['寿司 と ラーメン', '2', '¥980', '¥1,960'], ['مرحبا بالعالم', '1', '€5', '€5'], ['नमस्ते दुनिया', '1', 'zł3', 'zł3'], ['x'.repeat(300), '1', '1', '1']);
+  const bytes = await makeDoc({ title: 'Invoice', size: 'Letter', meta: [['Invoice no.', 'INV-1']], parties: [{ label: 'From', text: 'Ünïcödé GmbH\nStraße 1' }, { label: 'Bill to', text: '李雷\n北京' }],
+    table: { head: ['Description', 'Qty', 'Unit price', 'Amount'], rows, align: ['left', 'right', 'right', 'right'], widths: [5, 1.2, 2, 2] }, totals: [['Subtotal', '₹60,000.00'], ['Total due', '₹60,000.00', true]], notes: [{ label: 'Notes', text: 'Thanks' }] });
+  const pdoc = await getDocument({ data: bytes.slice(), verbosity: 0 }).promise;
+  let all = '';
+  for (let p = 1; p <= pdoc.numPages; p++) all += (await (await pdoc.getPage(p)).getTextContent()).items.map((i) => i.str).join(' ') + '\n';
+  assert.ok(pdoc.numPages >= 3, 'long tables continue on new pages');
+  for (const w of ['Invoice', '₹60,000.00', '寿司', '李雷', 'Straße', 'Total due', `1 / ${pdoc.numPages}`, 'Item 59']) assert.ok(all.includes(w), `invoice PDF text has ${w}`);
 }
 
 console.log('check.mjs: all ops checks passed');

@@ -2,14 +2,15 @@
 // check.mjs and in the browser for kitview.js.
 
 // ---------- fields ----------
-// Every field: { key, label, type, def, ... }. type: number | text | textarea | select | date | time | checkbox.
+// Every field: { key, label, type, def, ... }. type: number | text | textarea | select | date | time | checkbox | color.
 export const num = (key, label, def, more = {}) => ({ key, label, type: 'number', def, ...more });
 export const text = (key, label, def = '', more = {}) => ({ key, label, type: 'text', def, ...more });
 export const area = (key, label, def = '', more = {}) => ({ key, label, type: 'textarea', def, ...more });
 export const pick = (key, label, choices, def = choices[0][0], more = {}) => ({ key, label, type: 'select', def, choices, ...more });
 export const date = (key, label, def = 'today', more = {}) => ({ key, label, type: 'date', def, ...more });
 export const time = (key, label, def, more = {}) => ({ key, label, type: 'time', def, ...more });
-export const check = (key, label, def = false) => ({ key, label, type: 'checkbox', def });
+export const check = (key, label, def = false, more = {}) => ({ key, label, type: 'checkbox', def, ...more });
+export const color = (key, label, def, more = {}) => ({ key, label, type: 'color', def, ...more });
 
 // ---------- reading input ----------
 // A wrong or missing value throws an Error whose message is shown to the user as is.
@@ -67,9 +68,34 @@ export const money = (x) => (Number.isFinite(x) ? fmtr(2, 2).format(Math.abs(x) 
 export const pct = (x, dp = 2) => (Number.isFinite(x) ? `${f(x * 100, dp)}%` : 'n/a');
 export const plural = (n, one, many = `${one}s`) => `${f(n, 0)} ${n === 1 ? one : many}`;
 
+// ---------- randomness ----------
+// Uniform whole number in [0, n) from the browser's secure generator. Rejection sampling: plain
+// "random % n" favours small numbers whenever 2^32 is not a multiple of n.
+const buf = new Uint32Array(1);
+export function randBelow(n) {
+  if (!Number.isInteger(n) || n < 1 || n > 2 ** 32) throw new RangeError(`randBelow(${n})`);
+  const limit = 2 ** 32 - (2 ** 32 % n);
+  for (;;) { crypto.getRandomValues(buf); if (buf[0] < limit) return buf[0] % n; }
+}
+// Uniform whole number in [0, n) for n up to 2^53 (two draws: high and low parts).
+export function randUpTo53(n) {
+  if (n <= 2 ** 32) return randBelow(n);
+  const hiN = Math.ceil(n / 2 ** 32);
+  for (;;) { const x = randBelow(hiN) * 2 ** 32 + randBelow(2 ** 32); if (x < n) return x; }
+}
+// Fisher-Yates: the first k of a uniformly shuffled copy (k = all: a full shuffle).
+export function sample(list, k = list.length) {
+  const a = [...list];
+  for (let i = 0; i < k && i < a.length - 1; i++) { const j = i + randBelow(a.length - i); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, k);
+}
+
 // ---------- results ----------
-// compute(values) returns { items: [[label, value], ...], table?, text?, note?, file? }.
-// The first item is shown large. text is a block the user can copy. file is a download.
+// compute(values) returns { items: [[label, value], ...], table?, text?, note?, file?, image?, swatches?, again? }.
+// The first item is shown large. text is a block the user can copy. file is a download:
+// { name, type, data } or { name, type, make: async () => bytes } (built only when clicked).
+// image: { svg: string | () => string, name, alt } shown as a picture with SVG and PNG downloads.
+// swatches: ['#rrggbb', ...]. again: a button label that runs compute again (random tools).
 export const result = (items, more = {}) => ({ items, ...more });
 
 // Round half away from zero to cents, without binary-float surprises like 1.005 -> 1.00.

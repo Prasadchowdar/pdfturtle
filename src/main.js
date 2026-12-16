@@ -5,7 +5,7 @@ import { headerHTML, footerHTML, homeMainHTML, toolHeadHTML, toolInfoHTML, pickL
 import { accountHeader, authView } from './account.js';
 import { pageView } from './pages.js';
 import { go, metaFor } from './seo.js';
-import { kitPage } from './kitview.js';
+import { kitPage, leaveKit } from './kitview.js';
 import { kitById, sectionByPath } from './kit/registry.js';
 import { searchIndex, sectionMainHTML } from './shell.js';
 const openPdf = async (...a) => (await engine()).r.openPdf(...a);
@@ -598,6 +598,7 @@ function route() {
   if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1) || '/');
   const id = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '');
   busy(null);
+  leaveKit(); // stop any timer, sound or camera the previous kit page started
   setHead(location.pathname);
   const wfMatch = id.match(/^workflow\/(\d+)$/);
   const wf = wfMatch && loadWorkflows()[+wfMatch[1]];

@@ -1,5 +1,5 @@
 // Finance & business calculators. Pure maths (exported for check.mjs) + fields + page text.
-import { num, pick, check, text, need, result, f, money, pct, cents, plural, InputError } from './lib.js';
+import { num, pick, check, text, area, date, need, day, result, f, money, pct, cents, plural, InputError } from './lib.js';
 
 // ---------- maths ----------
 // Level payment for a loan: P principal, yearlyRate as a fraction, n monthly payments.
@@ -510,4 +510,185 @@ export const TOOLS = {
         'Real use depends on speed, traffic and load, so add a little margin for a long drive.'],
     },
   },
+
+  'invoice-generator': {
+    fields: [pick('kind', 'Document', [['invoice', 'Invoice'], ['quote', 'Quote / estimate'], ['receipt', 'Receipt']]),
+      text('number', 'Number', 'INV-0001'), date('issued', 'Date'),
+      num('terms', 'Payment due in (days)', 14, { min: 0, step: 1, when: { kind: 'invoice' } }),
+      num('valid', 'Valid for (days)', 30, { min: 0, step: 1, when: { kind: 'quote' } }),
+      text('paidBy', 'Paid by', 'Bank transfer', { when: { kind: 'receipt' } }),
+      area('from', 'From (your name, address, tax number)', 'Your Company Ltd\n1 Example Street\nhello@example.com', { rows: 4 }),
+      area('to', 'To (client)', 'Client Name\nClient address', { rows: 3 }),
+      area('items', 'Items: description | quantity | unit price (one per line)', 'Website design | 1 | 1200\nHosting, per month | 12 | 15.50', { rows: 5 }),
+      text('currency', 'Currency code (USD, EUR, GBP, INR, JPY…)', 'USD'),
+      num('discount', 'Discount (%)', 0, { min: 0, max: 100 }),
+      text('taxLabel', 'Tax name', 'Tax'), num('tax', 'Tax rate (%)', 0, { min: 0, max: 100 }),
+      area('notes', 'Notes or payment details', 'Thank you for your business.', { rows: 3 }),
+      pick('paper', 'Paper size', [['A4', 'A4'], ['Letter', 'US Letter']])],
+    compute(v) {
+      const cur = currencyOf(v.currency);
+      const lines = parseLines(v.items, ['description', 'quantity', 'unit price'], 2).map((cols, i) => {
+        const [desc, q, p] = cols.length === 2 ? [cols[0], '1', cols[1]] : cols;
+        const qty = parseAmount(q, `the quantity on line ${i + 1}`), price = parseAmount(p, `the price on line ${i + 1}`);
+        return { desc, qty, price, total: roundMinor(qty * price * 10 ** cur.digits) };
+      });
+      const sub = lines.reduce((s, l) => s + l.total, 0);
+      const disc = roundMinor((sub * need(v.discount, 'the discount', { min: 0, max: 100, optional: true })) / 100);
+      const rate = need(v.tax, 'the tax rate', { min: 0, max: 100, optional: true });
+      const tax = roundMinor(((sub - disc) * rate) / 100), total = sub - disc + tax;
+      const m = (minor) => cur.fmt(minor / 10 ** cur.digits);
+      const issued = day(v.issued, 'the date');
+      const title = { invoice: 'Invoice', quote: 'Quote', receipt: 'Receipt' }[v.kind] || 'Invoice';
+      const meta = [[`${title} no.`, String(v.number || '').trim() || '-'], ['Date', longDate(issued)]];
+      if (v.kind === 'invoice') meta.push(['Due', longDate(issued + need(v.terms, 'the payment days', { min: 0, int: true, optional: true }))]);
+      if (v.kind === 'quote') meta.push(['Valid until', longDate(issued + need(v.valid, 'the days the quote is valid', { min: 0, int: true, optional: true }))]);
+      if (v.kind === 'receipt' && String(v.paidBy || '').trim()) meta.push(['Paid by', String(v.paidBy).trim()]);
+      const taxName = String(v.taxLabel || '').trim() || 'Tax';
+      const totals = [['Subtotal', m(sub)]];
+      if (disc) totals.push([`Discount (${f(+v.discount, 2)}%)`, `-${m(disc)}`]);
+      if (rate) totals.push([`${taxName} (${f(rate, 3)}%)`, m(tax)]);
+      totals.push([v.kind === 'receipt' ? 'Total paid' : v.kind === 'quote' ? 'Total' : 'Total due', m(total), true]);
+      const rows = lines.map((l) => [l.desc, f(l.qty, 6), cur.fmt(l.price, 6), m(l.total)]);
+      const name = `${title.toLowerCase()}-${fileSafe(v.number) || ymdOf(issued)}.pdf`;
+      return result([[totals.at(-1)[0], m(total)], ...totals.slice(0, -1), ...meta.slice(1)], {
+        table: { head: ['Description', 'Qty', 'Unit price', 'Amount'], rows },
+        note: `${lines.length} line${lines.length > 1 ? 's' : ''}. Each line is rounded to the currency's smallest unit; ${taxName.toLowerCase()} is worked out once on the total after any discount.`,
+        text: [...meta.map(([k, x]) => `${k}: ${x}`), '', ...rows.map((r) => r.join('\t')), '', ...totals.map(([k, x]) => `${k}: ${x}`)].join('\n'),
+        files: [{ label: `Download ${title.toLowerCase()} PDF`, name, type: 'application/pdf', make: () => pdfOf({
+          title, size: v.paper, fileTitle: `${title} ${String(v.number || '').trim()}`.trim(), meta,
+          parties: [{ label: 'From', text: v.from }, { label: v.kind === 'receipt' ? 'Received from' : v.kind === 'quote' ? 'For' : 'Bill to', text: v.to }],
+          table: { head: ['Description', 'Qty', 'Unit price', 'Amount'], rows, align: ['left', 'right', 'right', 'right'], widths: [5, 1.2, 2, 2] },
+          totals, notes: [{ label: 'Notes', text: v.notes }],
+        }) }],
+      });
+    },
+    content: {
+      howTo: 'How to make an invoice, quote or receipt',
+      steps: ['Choose invoice, quote or receipt, and fill in the number and date.', 'Type your details and your client’s, one line each.', 'List the items as "description | quantity | unit price", one per line. Paste straight from a spreadsheet works too (tab-separated).', 'Set the currency code, any discount and the tax rate, then download the PDF.'],
+      about: ['Totals are worked out in whole cents (or yen, or fils) so they always add up: each line is rounded to the currency\'s smallest unit, then any discount and the tax are applied once to the total. Currencies with no decimals (JPY, KRW) or three (KWD, BHD) are handled.',
+        'Names, addresses and descriptions can be in any language: the PDF uses fonts for Latin, Cyrillic, Greek, Arabic, Hebrew, Indian scripts, Thai, Chinese, Japanese and Korean, and currency signs like ₹, ₩ and ₺ draw correctly.',
+        'Nothing you type leaves your browser and there is no watermark. Check the tax rules where you work: some countries require extra details on an invoice, such as your tax number.'],
+    },
+  },
+
+  'expense-report': {
+    fields: [text('name', 'Name', 'Your name'), text('period', 'Period or trip', 'December 2026'),
+      area('items', 'Expenses: date | description | category | amount (one per line)', '2026-12-02 | Taxi to client meeting | Travel | 23.40\n2026-12-02 | Lunch with client | Meals | 48.00\n2026-12-05 | Train ticket | Travel | 64.10', { rows: 6 }),
+      text('currency', 'Currency code', 'USD'), area('notes', 'Notes', '', { rows: 2 }), pick('paper', 'Paper size', [['A4', 'A4'], ['Letter', 'US Letter']])],
+    compute(v) {
+      const cur = currencyOf(v.currency);
+      const rows = parseLines(v.items, ['date', 'description', 'category', 'amount'], 2).map((cols, i) => {
+        let dateNo = null;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(cols[0])) dateNo = day(cols.shift(), `the date on line ${i + 1}`);
+        const amount = roundMinor(parseAmount(cols.pop(), `the amount on line ${i + 1}`) * 10 ** cur.digits);
+        const [desc = '', category = 'Other'] = cols;
+        if (!desc) throw new InputError(`Line ${i + 1}: add a description.`);
+        return { dateNo, desc, category: category || 'Other', amount };
+      });
+      const m = (minor) => cur.fmt(minor / 10 ** cur.digits);
+      const byCat = new Map();
+      for (const r of rows) byCat.set(r.category, (byCat.get(r.category) || 0) + r.amount);
+      const total = rows.reduce((s, r) => s + r.amount, 0);
+      const cats = [...byCat].sort((a, b) => b[1] - a[1]);
+      const table = rows.map((r) => [r.dateNo === null ? '' : longDate(r.dateNo), r.desc, r.category, m(r.amount)]);
+      const base = fileSafe(`expenses-${v.period || ''}`) || 'expenses';
+      const csv = [['Date', 'Description', 'Category', 'Amount', 'Currency'], ...rows.map((r) => [r.dateNo === null ? '' : ymdOf(r.dateNo), r.desc, r.category, (r.amount / 10 ** cur.digits).toFixed(cur.digits), cur.code])]
+        .map((r) => r.map(csvCell).join(',')).join('\r\n');
+      const totals = [...cats.map(([c, a]) => [c, m(a)]), ['Total', m(total), true]];
+      return result([['Total', m(total)], ['Expenses', String(rows.length)], ...cats.map(([c, a]) => [c, m(a)])], {
+        table: { head: ['Date', 'Description', 'Category', 'Amount'], rows: table },
+        text: [...table.map((r) => r.join('\t')), '', ...totals.map(([k, x]) => `${k}: ${x}`)].join('\n'),
+        files: [
+          { label: 'Download PDF report', name: `${base}.pdf`, type: 'application/pdf', make: () => pdfOf({
+            title: 'Expense report', size: v.paper, meta: [['Name', String(v.name || '').trim() || '-'], ['Period', String(v.period || '').trim() || '-'], ['Total', m(total)]],
+            table: { head: ['Date', 'Description', 'Category', 'Amount'], rows: table, align: ['left', 'left', 'left', 'right'], widths: [1.6, 3.4, 1.6, 1.6] },
+            totals, notes: [{ label: 'Notes', text: v.notes }] }) },
+          { label: 'Download CSV', name: `${base}.csv`, type: 'text/csv;charset=utf-8', data: `\uFEFF${csv}` },
+        ],
+      });
+    },
+    content: {
+      howTo: 'How to make an expense report',
+      steps: ['Type each expense on its own line as "date | description | category | amount". The date (YYYY-MM-DD) is optional.', 'Pick the currency and add your name and the period.', 'Check the totals by category, then download the PDF to submit, or the CSV for a spreadsheet.'],
+      about: ['Amounts are added in whole cents so the category totals always match the grand total. "1,234.50" and "1.234,50" both read as one thousand two hundred thirty-four and a half.',
+        'The CSV opens in Excel, Google Sheets and Numbers with accented and non-Latin text intact. Cells that start with =, +, - or @ are written as plain text, so a description can never run as a spreadsheet formula.'],
+    },
+  },
 };
+
+// ---------- business documents ----------
+// Currency by ISO code, with its number of minor-unit digits from Intl (USD 2, JPY 0, KWD 3).
+export function currencyOf(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(c)) throw new InputError('Enter a 3-letter currency code, like USD, EUR, GBP or INR.');
+  const known = Intl.supportedValuesOf?.('currency');
+  if (known && !known.includes(c)) throw new InputError(`${c} is not a currency code this browser knows.`);
+  const digits = new Intl.NumberFormat('en', { style: 'currency', currency: c }).resolvedOptions().maximumFractionDigits;
+  const fmts = new Map();
+  const fmt = (x, max = digits) => {
+    if (!fmts.has(max)) fmts.set(max, new Intl.NumberFormat(undefined, { style: 'currency', currency: c, minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, max) }));
+    return fmts.get(max).format(x);
+  };
+  return { code: c, digits, fmt };
+}
+
+// Round half away from zero to a whole minor unit, after cleaning float noise (0.1 * 3 * 100 = 30.000000000000004).
+export const roundMinor = (x) => Math.sign(x) * Math.round(Math.abs(Number(x.toPrecision(12))));
+
+// "1,234.50", "1.234,50", "1 234,5", "$19.99", "-5" -> number. A lone comma with 3 digits after it is a
+// thousands separator ("1,234" = 1234); with 1-2 digits it is a decimal comma ("12,5" = 12.5).
+export function parseAmount(raw, label) {
+  let s = String(raw ?? '').replace(/[\s\u00a0\u202f'’]/g, '');
+  const neg = /^-|^\(.*\)$/.test(s) || /^[^\d]*-/.test(s);
+  s = s.replace(/[^\d.,]/g, '');
+  if (!s || !/\d/.test(s)) throw new InputError(`Enter ${label}.`);
+  const dots = (s.match(/\./g) || []).length, commas = (s.match(/,/g) || []).length;
+  let norm;
+  if (dots && commas) {
+    const dec = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ',';
+    const [int, frac, extra] = s.split(dec);
+    if (extra !== undefined || /[.,]/.test(frac)) throw new InputError(`${cap(label)} is not a number I can read.`);
+    norm = `${int.replace(/[.,]/g, '')}.${frac}`;
+  } else if (commas || dots) {
+    const sep = commas ? ',' : '.', n = commas || dots;
+    if (n > 1 || (sep === ',' && /^\d{1,3}(,\d{3})+$/.test(s))) {
+      // Thousands groups (1,234,567), or Indian lakh/crore groups with commas (2,50,000 or 1,23,45,678).
+      const grouped = new RegExp(`^\\d{1,3}(\\${sep}\\d{3})+$`).test(s) || (sep === ',' && /^\d{1,2}(,\d{2})*,\d{3}$/.test(s));
+      if (!grouped) throw new InputError(`${cap(label)} is not a number I can read.`);
+      norm = s.split(sep).join('');
+    } else norm = s.replace(sep, '.');
+  } else norm = s;
+  const x = Number(norm);
+  if (!Number.isFinite(x) || x > 1e12) throw new InputError(`${cap(label)} is not a number I can read.`);
+  return neg ? -x : x;
+}
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+// Lines split on "|" or tabs (pasted from a spreadsheet). Blank lines are skipped.
+export function parseLines(src, cols, minCols) {
+  const lines = String(src || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) throw new InputError(`Add at least one line: ${cols.join(' | ')}.`);
+  if (lines.length > 500) throw new InputError('That is more than 500 lines. Split it into several documents.');
+  return lines.map((l, i) => {
+    const parts = l.split(/\t|\|/).map((x) => x.trim());
+    if (parts.length < minCols || parts.length > cols.length) throw new InputError(`Line ${i + 1}: write it as "${cols.join(' | ')}".`);
+    return parts;
+  });
+}
+
+const longDate = (dayNo) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(dayNo * 86400000);
+const ymdOf = (dayNo) => new Date(dayNo * 86400000).toISOString().slice(0, 10);
+const fileSafe = (s) => String(s || '').trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+// CSV cell: quoted when needed; a leading = + - @ (or tab/CR) gets a ' so spreadsheets show text, not a formula.
+export const csvCell = (x) => {
+  let s = String(x ?? '');
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+// The PDF engine and fonts load only now, when the download button is clicked.
+async function pdfOf(doc) {
+  const [{ makeDoc }, { loadFont }, { setFontLoader }] = await Promise.all([import('./pdfdoc.js'), import('../fonts.js'), import('../text.js')]);
+  setFontLoader(loadFont);
+  return makeDoc(doc);
+}
