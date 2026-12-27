@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "node check.mjs && node --disable-warning=ExperimentalWarning accounts.mjs",
+    "check": "node check.mjs && node pdfa.mjs wasm && node --disable-warning=ExperimentalWarning accounts.mjs",
     "server": "node --disable-warning=ExperimentalWarning server.mjs",
     "start": "vite build && node --disable-warning=ExperimentalWarning server.mjs",
     "e2e": "set PLAYWRIGHT_BROWSERS_PATH=0&& playwright test"

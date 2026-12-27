@@ -57,7 +57,8 @@ test('API edge cases', async ({ request }) => {
   expect(home.headers()['x-content-type-options']).toBe('nosniff');
 });
 
-test('accounts: CSRF, cookies, throttling', async ({ request }) => {
+test('accounts: CSRF, cookies, throttling', async ({ request, baseURL }) => {
+  test.skip(!baseURL.startsWith('http://localhost'), 'signs up, so it runs on the local build only');
   const email = `e2e-${Date.now()}@example.com`;
   expect((await request.post('/api/auth/login', { form: { email, password: 'x' } })).status()).toBe(415);
   const su = await request.post('/api/auth/signup', { data: { name: 'E2E', email, password: 'correct horse battery' } });

@@ -11,6 +11,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Stop here if the installed Ghostscript cannot make PDF/A; the old version then keeps running.
+RUN node pdfa.mjs
 # Support address on the Contact page: baked into the bundle and read by the server's prerender.
 ARG VITE_CONTACT_EMAIL=
 ENV VITE_CONTACT_EMAIL=$VITE_CONTACT_EMAIL

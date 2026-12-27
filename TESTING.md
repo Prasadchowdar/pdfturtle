@@ -129,3 +129,9 @@ pdf-lib's `copyPages` follows every reference, so a link, form field or reading-
 Google dropped most of the site in mid-December 2026. `check.mjs` now fails when a page offered to search has fewer than 40 five-word phrases of its own, when two such pages share more than half their text, or when the menu grows past 45 links. `SEO_REPORT=1 node check.mjs` prints the weakest pages. `metaFor().index` alone decides what is in the sitemap.
 
 Numbers quoted on the main tool pages come from `seo-audit/size-tests/measure-tools.mjs` (saved in `tool-results.json`). `ONLY=ocr CASE="mark sheet"` re-measures one part.
+
+## PDF/A on the server's own engine (2026-12-27)
+
+PDF to PDF/A failed for every file on the live site, while all local tests passed: they use the bundled Ghostscript, and Debian's build has no `%rom%` colour profiles. The profile now ships in `srgb.icc`. `node pdfa.mjs` converts a file at levels 1b, 2b and 3b with the installed Ghostscript (`node pdfa.mjs wasm` with the bundled one). The Dockerfile runs it, so an image with a broken engine never replaces the running one.
+
+Tests that sign up skip themselves on any address but `localhost`, so live runs never create accounts.

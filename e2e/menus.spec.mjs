@@ -13,6 +13,8 @@ const press = (loc) => (touch ? loc.tap() : loc.click());
 // x=5: on phones the open tool list covers all but a 16px strip at each side.
 const tapOutside = (page) => (touch ? page.touchscreen.tap(5, 500) : page.mouse.click(5, 500));
 const signIn = async (page) => {
+  // Creates an account: never on the live site, whatever tests were picked on the command line.
+  test.skip(new URL(page.url()).hostname !== 'localhost', 'signs up, so it runs on the local build only');
   const r = await page.request.post('/api/auth/signup', { data: { name: 'Menu Tester', email: `menu${Date.now()}${Math.random()}@example.com`, password: 'menu-tester-pass' } });
   expect(r.status()).toBe(201);
   // The cookie is Secure (NODE_ENV=production); WebKit won't keep Secure cookies on http://localhost, so set it plainly.

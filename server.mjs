@@ -17,6 +17,7 @@ import * as ai from './ai.mjs';
 import * as acct from './accounts.mjs';
 import { metaFor, indexablePaths, jsonLd } from './src/seo.js';
 import { compressArgs } from './src/gs-args.js';
+import { PDFA_DEF, pdfaFlags } from './pdfa.mjs';
 import { headerHTML, footerHTML, mainHTML, homeMainHTML } from './src/shell.js';
 import { KIT_DEFS } from './src/kit/all.js';
 
@@ -62,17 +63,6 @@ async function ghostscript(input, out, args) {
   return runTool(process.execPath, [GS_WASM, input, out, ...flags, ...files]);
 }
 
-// PDF/A needs an OutputIntent with an embedded ICC profile; use the sRGB profile compiled into Ghostscript.
-const PDFA_DEF = `%!
-/ICCProfile (%rom%iccprofiles/srgb.icc) def
-[/_objdef {icc_PDFA} /type /stream /OBJ pdfmark
-[{icc_PDFA} << /N 3 >> /PUT pdfmark
-[{icc_PDFA} ICCProfile (r) file /PUT pdfmark
-[/_objdef {OutputIntent_PDFA} /type /dict /OBJ pdfmark
-[{OutputIntent_PDFA} << /Type /OutputIntent /S /GTS_PDFA1 /DestOutputProfile {icc_PDFA} /OutputConditionIdentifier (sRGB IEC61966-2.1) /Info (sRGB) >> /PUT pdfmark
-[{Catalog} << /OutputIntents [ {OutputIntent_PDFA} ] >> /PUT pdfmark
-`;
-
 // At most MAX_JOBS engine processes per engine binary at once (LibreOffice and Chrome are heavy); others wait.
 const MAX_JOBS = Math.max(1, +process.env.PDFTURTLE_MAX_JOBS || 2);
 const running = new Map(); // binary -> { active, queue }
@@ -86,7 +76,12 @@ async function slot(key) {
 async function runTool(file, args) {
   const release = await slot(path.basename(file) === path.basename(process.execPath) ? 'gs-wasm' : file);
   try { await exec(file, args, { timeout: TIMEOUT, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }); }
-  catch (e) { throw new HttpError(422, `Conversion failed (is the file damaged?): ${(e.stderr || e.message || '').toString().trim().slice(0, 400)}`); }
+  catch (e) {
+    const text = `${e.stdout || ''}\n${e.stderr || ''}`;
+    // Only the engine and its error name: the rest of the output can hold text from the user's file.
+    console.error(`engine failed: ${path.basename(file)} code=${e.code} signal=${e.signal || '-'} ${text.match(/Error: \/\w+ in [\w.-]+/)?.[0] ?? ''}`);
+    throw new HttpError(422, `Conversion failed (is the file damaged?): ${(e.stderr || e.message || '').toString().trim().slice(0, 400)}`);
+  }
   finally { release(); }
 }
 
@@ -135,14 +130,13 @@ const ops = {
     const def = path.join(dir, 'PDFA_def.ps');
     await fs.writeFile(input, body);
     await fs.writeFile(def, PDFA_DEF);
-    try {
-      await ghostscript(input, out, ['-dPDFA=' + level, '-dBATCH', '-dNOPAUSE', '-dQUIET', '-dSAFER', '-dPDFACompatibilityPolicy=1',
-        '-sColorConversionStrategy=RGB', '-sDEVICE=pdfwrite', def]);
-    } catch (e) {
+    try { await ghostscript(input, out, [...pdfaFlags(level), def]); }
+    catch (e) {
+      if (level !== '1') throw e;
       // Seen with the WASM build: PDF/A-1 conversion crashes on transparent content (opacity, alpha images),
-      // which PDF/A-1 forbids. 2b/3b allow transparency and pass veraPDF on the same files.
-      if (level === '1') throw new HttpError(422, 'This PDF uses transparency, which PDF/A-1b does not allow. Choose PDF/A-2b instead.');
-      throw e;
+      // which PDF/A-1 forbids. Say so only when 2b, which allows it, can convert the same file.
+      await ghostscript(input, out, [...pdfaFlags('2'), def]);
+      throw new HttpError(422, 'This PDF uses transparency, which PDF/A-1b does not allow. Choose PDF/A-2b instead.');
     }
     return readOut(out);
   },
