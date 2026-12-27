@@ -364,12 +364,87 @@ for (const line of MIXED) assert.equal(await firefox(await ops.layoutText([{ tex
   assert.equal(never.fits, false);
 }
 
+// Deleted pages must be gone, not hidden. Page 1 reaches page 2 in every way we know: a link, a form field on both
+// pages, a button that submits all fields, a reading-order tag and a shared table of pictures. Nothing of page 2 may be
+// in the new file, while page 1 keeps its own picture (with its mask) and links between kept pages still work.
+{
+  const { PDFName, PDFString, PDFRawStream, PDFDict, decodePDFRawStream, StandardFonts } = await import('@cantoo/pdf-lib');
+  const N = PDFName.of.bind(PDFName);
+  const d = await PDFDocument.create(), c = d.context, font = await d.embedFont(StandardFonts.Helvetica);
+  const pages = [1, 2, 3].map((i) => { const p = d.addPage([300, 300]); p.drawText(`SECRET${i}`, { x: 20, y: 200, size: 20, font }); return p; });
+  const add = (o) => c.register(c.obj(o));
+  const img = (tag, extra = {}) => c.register(c.stream(tag.padEnd(12, '.'), { Type: 'XObject', Subtype: 'Image', Width: 2, Height: 2, BitsPerComponent: 8, ColorSpace: 'DeviceRGB', ...extra }));
+  const mask = img('MASKONE'), shared = add({ ExtGState: c.obj({}), Font: c.obj({ F: font.ref }), XObject: c.obj({ I1: img('PICONE', { SMask: mask }), I2: mask, I3: img('PICTWO'), Fm: c.register(c.stream('/I4 Do', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 9, 9] })), I4: img('PICFORM') }) });
+  pages.forEach((p, i) => { p.node.set(N('Resources'), shared); p.node.set(N('Contents'), c.register(c.stream(`BT /F 20 Tf (SECRET${i + 1}) Tj ET /${['I1', 'I3', 'I1'][i]} Do ${i === 0 ? '/Fm Do' : ''}`))); });
+  const f = d.getForm().createTextField('group.name'); f.addToPage(pages[0], { x: 5, y: 5, width: 50, height: 10 });
+  const g = d.getForm().createTextField('group.salary'); g.setText('SALARY2'); g.addToPage(pages[1], { x: 5, y: 5, width: 50, height: 10 });
+  const elem2 = add({ S: 'P', P: pages[1].ref, Pg: pages[1].ref, ActualText: PDFString.of('TAG2') });
+  const elem1 = add({ S: 'P', P: elem2, Pg: pages[0].ref });
+  for (const a of [{ Dest: [pages[1].ref, 'Fit'] }, { Dest: [pages[2].ref, 'Fit'] }, { A: { S: 'SubmitForm', Fields: [g.ref] } }, { A: { S: 'GoTo', D: [pages[1].ref, 'Fit'], SD: [elem1, 'Fit'] } }]) pages[0].node.addAnnot(add({ Type: 'Annot', Subtype: 'Link', Rect: [0, 0, 9, 9], ...a }));
+  const src = await d.save();
+  const everything = async (bytes) => (await PDFDocument.load(bytes)).context.enumerateIndirectObjects().map(([, o]) => (o instanceof PDFRawStream ? Buffer.from(decodePDFRawStream(o).decode()).toString('latin1') : o.toString())).join('\n');
+  const seen = async (bytes) => { const t = await everything(bytes); return ['SECRET1', 'SECRET2', 'SECRET3', 'PICONE', 'MASKONE', 'PICTWO', 'PICFORM', 'TAG2', 'SALARY2'].filter((x) => t.includes(x) || t.toUpperCase().includes(Buffer.from(x).toString('hex').toUpperCase())); };
+  assert.equal((await seen(src)).length, 9, 'the test file holds every marker');
+  const page1 = ['SECRET1', 'PICONE', 'MASKONE', 'PICFORM'];
+  assert.deepEqual(await seen(await ops.removePages(src, '2')), ['SECRET1', 'SECRET3', 'PICONE', 'MASKONE', 'PICFORM'], 'remove pages');
+  assert.deepEqual(await seen(await ops.extractPages(src, '1')), page1, 'extract pages');
+  assert.deepEqual(await seen((await ops.split(src, { mode: 'all' }))[0].bytes), page1, 'split, first part');
+  assert.deepEqual(await seen((await ops.split(src, { mode: 'all' }))[1].bytes), ['SECRET2', 'PICTWO', 'SALARY2'], 'split, second part keeps its own');
+  assert.deepEqual(await seen(await ops.organize(src, [{ i: 2 }, { blank: true }, { i: 0, rot: 90 }])), ['SECRET1', 'SECRET3', 'PICONE', 'MASKONE', 'PICFORM'], 'organize');
+  const links = async (bytes) => { const x = await PDFDocument.load(bytes), refs = x.getPages().map((p) => p.ref); return x.getPages().flatMap((p) => (p.node.Annots()?.asArray() ?? []).map((r) => x.context.lookup(r, PDFDict).lookup(N('Dest'))).filter(Boolean).map((t) => refs.indexOf(t.get(0)))); };
+  assert.deepEqual(await links(await ops.removePages(src, '2')), [-1, 1], 'the link to the kept page follows it');
+  assert.deepEqual(await links(await ops.merge([src, src])), [1, 2, 4, 5], 'links work inside each merged file');
+  assert.equal((await PDFDocument.load(await ops.extractPages(src, '1, 1'))).getPageCount(), 2, 'a page can be taken twice');
+}
+
+// OCR second pass: adds a table cell the first pass skipped; never a word already read, a weak guess or a stray mark.
+{
+  const w = (text, x0, y0, x1, y1, confidence = 90) => ({ text, confidence, bbox: { x0, y0, x1, y1 } });
+  const first = [w('Total', 0, 0, 50, 10), w(' ', 0, 0, 500, 500)];
+  const second = [w('Total', 1, 0, 51, 11), w('97', 200, 40, 220, 50), w('l1', 200, 60, 220, 70, 30), w('|', 300, 0, 302, 90), w('गणित', 100, 40, 150, 50)];
+  assert.deepEqual(ops.missedWords(first, second).map((x) => x.text), ['97', 'गणित']);
+  assert.deepEqual(ops.missedWords([], []), []);
+}
+
 // Every tool page has its own search text (no thin template pages): meta, steps and about.
 {
   const { TOOLS } = await import('./src/tools.js');
   const { TOOL_CONTENT } = await import('./src/content.js');
   for (const t of TOOLS) assert.ok(TOOL_CONTENT[t.id]?.meta && TOOL_CONTENT[t.id]?.about?.length, `content.js has no entry for ${t.id}`);
   assert.equal(new Set(TOOLS.map((t) => t.id)).size, TOOLS.length, 'tool ids are unique');
+}
+
+// What search engines see. In December 2026 Google dropped nearly the whole site: many pages were near-copies or a
+// few lines of text under a very long menu. So every page offered to search must say enough that no other page
+// says, no two may be mostly the same, and the menu must stay short. Pages that can't meet this get `noindex`.
+{
+  const { metaFor, indexablePaths, allPaths } = await import('./src/seo.js');
+  const { mainHTML, headerHTML, footerHTML } = await import('./src/shell.js');
+  const { KIT_DEFS } = await import('./src/kit/all.js');
+  const words = (html) => html.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#?\w+;/g, "'").toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+  const all = allPaths(), listed = indexablePaths();
+  assert.equal(new Set(all).size, all.length, 'every path once');
+  for (const p of all) assert.ok(metaFor(p), `${p} exists`);
+  // Five-word phrases on each page, and how many pages use each phrase.
+  const phrases = new Map(listed.map((p) => { const w = words(mainHTML(p, (id) => KIT_DEFS[id]?.content)); return [p, new Set(w.slice(4).map((_, i) => w.slice(i, i + 5).join(' ')))]; }));
+  const used = new Map();
+  for (const set of phrases.values()) for (const x of set) used.set(x, (used.get(x) || 0) + 1);
+  const own = listed.map((p) => [p, [...phrases.get(p)].filter((x) => used.get(x) === 1).length]).sort((a, b) => a[1] - b[1]);
+  const overlap = [];
+  for (let i = 0; i < listed.length; i++) for (let j = i + 1; j < listed.length; j++) {
+    const a = phrases.get(listed[i]), b = phrases.get(listed[j]);
+    let n = 0;
+    for (const x of a) if (b.has(x)) n++;
+    overlap.push([n / Math.min(a.size, b.size), listed[i], listed[j]]);
+  }
+  overlap.sort((a, b) => b[0] - a[0]);
+  if (process.env.SEO_REPORT) { console.log(own.slice(0, 40).map((x) => x.join(' ')).join('\n')); console.log(overlap.slice(0, 15).map((x) => x.join(' ')).join('\n')); }
+  assert.deepEqual(own.filter(([, n]) => n < 40), [], 'indexable pages with too little text of their own (write more, or set noindex)');
+  // 0.5, not lower: the short ad-metric calculators (CPC, CPM, CTR, ROAS) reach 0.48 through the list of related
+  // tools, which is the same on each. The pages themselves explain different things.
+  assert.deepEqual(overlap.filter(([x]) => x > 0.5), [], 'indexable pages that are mostly the same text');
+  const links = (html) => (html.match(/<a /g) || []).length;
+  assert.ok(links(headerHTML()) <= 45 && links(footerHTML()) <= 20, 'menu and footer stay short: they repeat on every page');
 }
 
 // "Type in, get the result" tools (kit/*): reference answers for every formula, then every tool on its defaults.

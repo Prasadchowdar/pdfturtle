@@ -12,6 +12,9 @@ const fieldType = (f) => FIELD_TYPES.find(([C]) => f instanceof C)?.[1] || 'Othe
 // Fonts, bidi, shaping and copy-paste-safe text output live in text.js.
 import { textKit, fontFor, isWinAnsi } from './text.js';
 export * from './text.js';
+import { copyPages } from './copy-pages.js';
+export { copyPages };
+export const newPdf = () => PDFDocument.create();
 
 export async function load(bytes, password, extra = {}) {
   try {
@@ -24,7 +27,7 @@ export async function load(bytes, password, extra = {}) {
 
 async function pick(src, indices) {
   const doc = await PDFDocument.create();
-  (await doc.copyPages(src, indices)).forEach((p) => doc.addPage(p));
+  (await copyPages(doc, src, indices)).forEach((p) => doc.addPage(p));
   return doc;
 }
 
@@ -56,9 +59,18 @@ export async function merge(list) {
   const out = await PDFDocument.create();
   for (const bytes of list) {
     const src = await load(bytes);
-    (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
+    (await copyPages(out, src, src.getPageIndices())).forEach((p) => out.addPage(p));
   }
   return out.save();
+}
+
+// OCR words of a second pass that the first pass did not already read: those whose box is mostly free of its words.
+// Weak guesses are dropped, because looking for scattered text also "finds" letters in stains and ruled lines.
+export function missedWords(first, second) {
+  const area = (b) => Math.max(0, b.x1 - b.x0) * Math.max(0, b.y1 - b.y0);
+  const shared = (a, b) => area({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) });
+  const read = first.filter((w) => w.text.trim());
+  return second.filter((w) => w.confidence >= 60 && /[\p{L}\p{N}]/u.test(w.text) && !read.some((r) => shared(r.bbox, w.bbox) > 0.3 * Math.min(area(r.bbox), area(w.bbox))));
 }
 
 // mode: 'ranges' (one file per range) | 'fixed' (every N pages) | 'all' (one file per page)
@@ -104,6 +116,8 @@ export async function rotate(bytes, deg) {
 export async function organize(bytes, items) {
   const src = await load(bytes);
   const out = await PDFDocument.create();
+  // One call for all pages, so links between them keep working.
+  const copies = await copyPages(out, src, items.filter((it) => !it.blank).map((it) => it.i));
   for (const it of items) {
     if (it.blank) {
       const prev = out.getPageCount() ? out.getPage(out.getPageCount() - 1) : src.getPage(0);
@@ -111,7 +125,7 @@ export async function organize(bytes, items) {
       out.addPage([width, height]);
       continue;
     }
-    const [p] = await out.copyPages(src, [it.i]);
+    const p = copies.shift();
     p.setRotation(degrees((p.getRotation().angle + (it.rot || 0)) % 360));
     out.addPage(p);
   }
@@ -518,7 +532,7 @@ export async function interleave(front, back, { reverseBack = true } = {}) {
   const nf = f.getPageCount(), nb = b.getPageCount();
   if (nb !== nf && nb !== nf - 1) throw new Error(`The front scan has ${nf} pages and the back scan has ${nb}. They should match (or the back can have one page fewer).`);
   const out = await PDFDocument.create();
-  const fp = await out.copyPages(f, all(nf)), bp = await out.copyPages(b, all(nb));
+  const fp = await copyPages(out, f, all(nf)), bp = await copyPages(out, b, all(nb));
   if (reverseBack) bp.reverse();
   // One page fewer on the back: the last sheet was one-sided, so the last front page has no partner.
   fp.forEach((p, i) => { out.addPage(p); if (bp[i]) out.addPage(bp[i]); });

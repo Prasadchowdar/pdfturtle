@@ -1,0 +1,625 @@
+{
+ "date": "2026-12-27",
+ "pages": [
+  {
+   "n": 1,
+   "original": 242877,
+   "kb": 50,
+   "size": 49897,
+   "fits": true,
+   "method": "images",
+   "dpi": 96
+  },
+  {
+   "n": 1,
+   "original": 242877,
+   "kb": 100,
+   "size": 91907,
+   "fits": true,
+   "method": "text",
+   "dpi": 120
+  },
+  {
+   "n": 1,
+   "original": 242877,
+   "kb": 200,
+   "size": 155268,
+   "fits": true,
+   "method": "text",
+   "dpi": 150
+  },
+  {
+   "n": 1,
+   "original": 242877,
+   "kb": 300,
+   "size": 242877,
+   "fits": true,
+   "method": "unchanged",
+   "dpi": null
+  },
+  {
+   "n": 1,
+   "original": 242877,
+   "kb": 500,
+   "size": 242877,
+   "fits": true,
+   "method": "unchanged",
+   "dpi": null
+  },
+  {
+   "n": 1,
+   "original": 242877,
+   "kb": 1000,
+   "size": 242877,
+   "fits": true,
+   "method": "unchanged",
+   "dpi": null
+  },
+  {
+   "n": 2,
+   "original": 485329,
+   "kb": 50,
+   "size": 48799,
+   "fits": true,
+   "method": "images",
+   "dpi": 72
+  },
+  {
+   "n": 2,
+   "original": 485329,
+   "kb": 100,
+   "size": 99249,
+   "fits": true,
+   "method": "images",
+   "dpi": 96
+  },
+  {
+   "n": 2,
+   "original": 485329,
+   "kb": 200,
+   "size": 181057,
+   "fits": true,
+   "method": "text",
+   "dpi": 120
+  },
+  {
+   "n": 2,
+   "original": 485329,
+   "kb": 300,
+   "size": 250322,
+   "fits": true,
+   "method": "text",
+   "dpi": 150
+  },
+  {
+   "n": 2,
+   "original": 485329,
+   "kb": 500,
+   "size": 485329,
+   "fits": true,
+   "method": "unchanged",
+   "dpi": null
+  },
+  {
+   "n": 2,
+   "original": 485329,
+   "kb": 1000,
+   "size": 485329,
+   "fits": true,
+   "method": "unchanged",
+   "dpi": null
+  },
+  {
+   "n": 3,
+   "original": 727813,
+   "kb": 50,
+   "size": 47881,
+   "fits": true,
+   "method": "images",
+   "dpi": 56
+  },
+  {
+   "n": 3,
+   "original": 727813,
+   "kb": 100,
+   "size": 99743,
+   "fits": true,
+   "method": "images",
+   "dpi": 84
+  },
+  {
+   "n": 3,
+   "original": 727813,
+   "kb": 200,
+   "size": 179052,
+   "fits": true,
+   "method": "text",
+   "dpi": 100
+  },
+  {
+   "n": 3,
+   "original": 727813,
+   "kb": 300,
+   "size": 270217,
+   "fits": true,
+   "method": "text",
+   "dpi": 120
+  },
+  {
+   "n": 3,
+   "original": 727813,
+   "kb": 500,
+   "size": 460286,
+   "fits": true,
+   "method": "text",
+   "dpi": 150
+  },
+  {
+   "n": 3,
+   "original": 727813,
+   "kb": 1000,
+   "size": 727813,
+   "fits": true,
+   "method": "unchanged",
+   "dpi": null
+  },
+  {
+   "n": 5,
+   "original": 1212587,
+   "kb": 50,
+   "size": 48829,
+   "fits": true,
+   "method": "images-gray",
+   "dpi": 40
+  },
+  {
+   "n": 5,
+   "original": 1212587,
+   "kb": 100,
+   "size": 96779,
+   "fits": true,
+   "method": "images",
+   "dpi": 64
+  },
+  {
+   "n": 5,
+   "original": 1212587,
+   "kb": 200,
+   "size": 197821,
+   "fits": true,
+   "method": "images",
+   "dpi": 84
+  },
+  {
+   "n": 5,
+   "original": 1212587,
+   "kb": 300,
+   "size": 296697,
+   "fits": true,
+   "method": "text",
+   "dpi": 100
+  },
+  {
+   "n": 5,
+   "original": 1212587,
+   "kb": 500,
+   "size": 448590,
+   "fits": true,
+   "method": "text",
+   "dpi": 120
+  },
+  {
+   "n": 5,
+   "original": 1212587,
+   "kb": 1000,
+   "size": 765289,
+   "fits": true,
+   "method": "text",
+   "dpi": 150
+  },
+  {
+   "n": 10,
+   "original": 2425307,
+   "kb": 50,
+   "size": 45796,
+   "fits": true,
+   "method": "images-gray",
+   "dpi": 32
+  },
+  {
+   "n": 10,
+   "original": 2425307,
+   "kb": 100,
+   "size": 97062,
+   "fits": true,
+   "method": "images-gray",
+   "dpi": 40
+  },
+  {
+   "n": 10,
+   "original": 2425307,
+   "kb": 200,
+   "size": 192976,
+   "fits": true,
+   "method": "images",
+   "dpi": 64
+  },
+  {
+   "n": 10,
+   "original": 2425307,
+   "kb": 300,
+   "size": 294516,
+   "fits": true,
+   "method": "text",
+   "dpi": 72
+  },
+  {
+   "n": 10,
+   "original": 2425307,
+   "kb": 500,
+   "size": 494456,
+   "fits": true,
+   "method": "images",
+   "dpi": 96
+  },
+  {
+   "n": 10,
+   "original": 2425307,
+   "kb": 1000,
+   "size": 894433,
+   "fits": true,
+   "method": "text",
+   "dpi": 120
+  },
+  {
+   "n": 20,
+   "original": 4850481,
+   "kb": 50,
+   "size": 99814,
+   "fits": false,
+   "method": "images",
+   "dpi": null
+  },
+  {
+   "n": 20,
+   "original": 4850481,
+   "kb": 100,
+   "size": 99814,
+   "fits": true,
+   "method": "images-gray",
+   "dpi": 32
+  },
+  {
+   "n": 20,
+   "original": 4850481,
+   "kb": 200,
+   "size": 194856,
+   "fits": true,
+   "method": "images-gray",
+   "dpi": 40
+  },
+  {
+   "n": 20,
+   "original": 4850481,
+   "kb": 300,
+   "size": 298991,
+   "fits": true,
+   "method": "images",
+   "dpi": 48
+  },
+  {
+   "n": 20,
+   "original": 4850481,
+   "kb": 500,
+   "size": 487957,
+   "fits": true,
+   "method": "images",
+   "dpi": 72
+  },
+  {
+   "n": 20,
+   "original": 4850481,
+   "kb": 1000,
+   "size": 969658,
+   "fits": true,
+   "method": "images",
+   "dpi": 96
+  }
+ ],
+ "levels": [
+  {
+   "f": "certificate-scan.pdf",
+   "level": "low",
+   "original": 274545,
+   "size": 274545
+  },
+  {
+   "f": "certificate-scan.pdf",
+   "level": "recommended",
+   "original": 274545,
+   "size": 274545
+  },
+  {
+   "f": "certificate-scan.pdf",
+   "level": "extreme",
+   "original": 274545,
+   "size": 38501
+  },
+  {
+   "f": "marksheet-scan-3p.pdf",
+   "level": "low",
+   "original": 727814,
+   "size": 727814
+  },
+  {
+   "f": "marksheet-scan-3p.pdf",
+   "level": "recommended",
+   "original": 727814,
+   "size": 727814
+  },
+  {
+   "f": "marksheet-scan-3p.pdf",
+   "level": "extreme",
+   "original": 727814,
+   "size": 117394
+  },
+  {
+   "f": "form-phone-photo-2p.pdf",
+   "level": "low",
+   "original": 1972024,
+   "size": 1972024
+  },
+  {
+   "f": "form-phone-photo-2p.pdf",
+   "level": "recommended",
+   "original": 1972024,
+   "size": 174704
+  },
+  {
+   "f": "form-phone-photo-2p.pdf",
+   "level": "extreme",
+   "original": 1972024,
+   "size": 66656
+  },
+  {
+   "f": "typed-report.pdf",
+   "level": "low",
+   "original": 59439,
+   "size": 51454
+  },
+  {
+   "f": "typed-report.pdf",
+   "level": "recommended",
+   "original": 59439,
+   "size": 48580
+  },
+  {
+   "f": "typed-report.pdf",
+   "level": "extreme",
+   "original": 59439,
+   "size": 48636
+  }
+ ],
+ "ocr": [
+  {
+   "label": "mark sheet scanned at 72 DPI (595x842)",
+   "limit": null,
+   "words": 129,
+   "hit": 78,
+   "before": 55539,
+   "after": 69291
+  },
+  {
+   "label": "mark sheet scanned at 100 DPI (827x1170)",
+   "limit": null,
+   "words": 129,
+   "hit": 105,
+   "before": 95197,
+   "after": 108461
+  },
+  {
+   "label": "mark sheet scanned at 150 DPI (1241x1754)",
+   "limit": null,
+   "words": 129,
+   "hit": 125,
+   "before": 165079,
+   "after": 178489
+  },
+  {
+   "label": "mark sheet scanned at 200 DPI (1654x2339)",
+   "limit": null,
+   "words": 129,
+   "hit": 124,
+   "before": 242878,
+   "after": 256262
+  },
+  {
+   "label": "mark sheet scanned at 300 DPI (2481x3509)",
+   "limit": null,
+   "words": 129,
+   "hit": 125,
+   "before": 587415,
+   "after": 600852
+  },
+  {
+   "label": "certificate, 200 DPI",
+   "limit": null,
+   "words": 85,
+   "hit": 83,
+   "before": 274545,
+   "after": 284049
+  },
+  {
+   "label": "phone photo of a handwritten-style form",
+   "limit": null,
+   "words": 52,
+   "hit": 48,
+   "before": 987597,
+   "after": 993935
+  },
+  {
+   "label": "3-page mark sheet, compressed first",
+   "limit": null,
+   "words": 387,
+   "hit": 369,
+   "before": 727814,
+   "after": 767756
+  },
+  {
+   "label": "3-page mark sheet, compressed first",
+   "limit": 500000,
+   "words": 387,
+   "hit": 368,
+   "before": 460286,
+   "after": 499940
+  },
+  {
+   "label": "3-page mark sheet, compressed first",
+   "limit": 300000,
+   "words": 387,
+   "hit": 364,
+   "before": 270218,
+   "after": 310325
+  },
+  {
+   "label": "3-page mark sheet, compressed first",
+   "limit": 200000,
+   "words": 387,
+   "hit": 325,
+   "before": 179052,
+   "after": 219299
+  },
+  {
+   "label": "3-page mark sheet, compressed first",
+   "limit": 100000,
+   "words": 387,
+   "hit": 225,
+   "before": 99743,
+   "after": 137875
+  },
+  {
+   "label": "3-page mark sheet, compressed first",
+   "limit": 50000,
+   "words": 387,
+   "hit": 58,
+   "before": 47882,
+   "after": 70200
+  },
+  {
+   "label": "3-page mark sheet, OCR first, then compressed",
+   "limit": 500000,
+   "words": 387,
+   "hit": 369,
+   "extra": 18,
+   "before": 767754,
+   "after": 464816,
+   "fits": true,
+   "method": "text",
+   "dpi": 150
+  },
+  {
+   "label": "3-page mark sheet, OCR first, then compressed",
+   "limit": 300000,
+   "words": 387,
+   "hit": 369,
+   "extra": 18,
+   "before": 767754,
+   "after": 274748,
+   "fits": true,
+   "method": "text",
+   "dpi": 120
+  },
+  {
+   "label": "3-page mark sheet, OCR first, then compressed",
+   "limit": 200000,
+   "words": 387,
+   "hit": 369,
+   "extra": 18,
+   "before": 767755,
+   "after": 183583,
+   "fits": true,
+   "method": "text",
+   "dpi": 100
+  },
+  {
+   "label": "3-page mark sheet, OCR first, then compressed",
+   "limit": 100000,
+   "words": 387,
+   "hit": 369,
+   "extra": 18,
+   "before": 767758,
+   "after": 94829,
+   "fits": true,
+   "method": "text",
+   "dpi": 72
+  },
+  {
+   "label": "printed report page, 200 DPI",
+   "limit": null,
+   "words": 367,
+   "hit": 367,
+   "extra": 0,
+   "before": 564059,
+   "after": 602043
+  }
+ ],
+ "edit": {
+  "source": 2425306,
+  "rotate": [
+   2425424,
+   true
+  ],
+  "remove4of10": [
+   1455266,
+   true
+  ],
+  "extract2of10": [
+   485266,
+   true
+  ],
+  "splitEvery3": [
+   [
+    "1-3",
+    727814,
+    true
+   ],
+   [
+    "4-6",
+    727955,
+    true
+   ],
+   [
+    "7-9",
+    727997,
+    true
+   ],
+   [
+    "10",
+    243265,
+    true
+   ]
+  ],
+  "typed": {
+   "source": 59439,
+   "rotate": 59908,
+   "removeOne": 45790,
+   "split": [
+    49202,
+    39020,
+    38899,
+    39026,
+    38910,
+    39026,
+    21530
+   ]
+  },
+  "merge": {
+   "parts": [
+    274545,
+    727814,
+    59439
+   ],
+   "merged": 1058699
+  }
+ }
+}

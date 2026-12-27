@@ -2,7 +2,7 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { PDFDocument } from '@cantoo/pdf-lib';
-import { load, compressLossless, layoutText, tablesToPdf, textKit, setFontLoader, visualToLogical } from './ops.js';
+import { load, compressLossless, copyPages, missedWords, layoutText, tablesToPdf, textKit, setFontLoader, visualToLogical } from './ops.js';
 import { loadFont } from './fonts.js';
 
 setFontLoader(loadFont);
@@ -121,8 +121,10 @@ async function rasterize(bytes, { dpi, quality, only, paint }) {
   const pdf = await openPdf(bytes);
   const src = only ? await load(bytes) : null;
   const out = await PDFDocument.create();
+  // The untouched pages, copied so that nothing of a redrawn (redacted) page can come along.
+  const untouched = only ? await copyPages(out, src, src.getPageIndices().filter((i) => !only.has(i))) : [];
   for (let i = 0; i < pdf.numPages; i++) {
-    if (only && !only.has(i)) { const [p] = await out.copyPages(src, [i]); out.addPage(p); continue; }
+    if (only && !only.has(i)) { out.addPage(untouched.shift()); continue; }
     const vp = (await pdf.getPage(i + 1)).getViewport({ scale: 1 });
     const canvas = await renderPage(pdf, i + 1, dpi / 72);
     paint?.(canvas.getContext('2d'), i, canvas);
@@ -587,8 +589,15 @@ export async function ocr(bytes, lang = 'eng', onProgress) {
     for (let i = 0; i < pdf.numPages; i++) {
       onProgress?.(`Reading page ${i + 1} of ${pdf.numPages}…`);
       const canvas = await renderPage(pdf, i + 1, 2);
-      const { data } = await worker.recognize(canvas, {}, { blocks: true });
-      const words = data.blocks?.flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words))) ?? data.words ?? [];
+      // The normal layout pass reads text in order but skips whole ruled tables (mark sheets, invoices), so a second
+      // pass looks for scattered text and adds only what was missed.
+      const read = async (mode) => {
+        await worker.setParameters({ tessedit_pageseg_mode: mode });
+        const { data } = await worker.recognize(canvas, {}, { blocks: true });
+        return data.blocks?.flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words))) ?? data.words ?? [];
+      };
+      const first = await read('3'); // fully automatic
+      const words = first.concat(missedWords(first, await read('11'))); // sparse text
       const page = doc.getPage(i), b = page.getCropBox();
       const sx = b.width / canvas.width, sy = b.height / canvas.height;
       for (const w of words) {

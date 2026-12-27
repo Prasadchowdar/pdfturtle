@@ -199,6 +199,42 @@ async function onDevice(page, url, file) {
   await expect(page.locator('main.done, .side .err:not([hidden])').first()).toBeVisible({ timeout: 170_000 });
   return { api, gsRuns };
 }
+// A link from another page used to carry the original, readable page into the "redacted" file.
+test('redacting a page leaves nothing of it in the file, even when another page links to it', async ({ page }, info) => {
+  const { PDFRawStream, PDFName, StandardFonts, decodePDFRawStream } = await import('@cantoo/pdf-lib');
+  const d = await PDFDocument.create(), font = await d.embedFont(StandardFonts.Helvetica);
+  const [one, two] = [1, 2].map((i) => { const p = d.addPage([400, 400]); p.drawText(i === 1 ? 'Contents' : 'TOPSECRET', { x: 40, y: 300, size: 24, font }); return p; });
+  one.node.addAnnot(d.context.register(d.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [40, 300, 90, 320], Dest: [two.ref, PDFName.of('Fit')] })));
+  const file = { name: 'linked.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await d.save()) };
+  const holds = async (bytes, word) => (await PDFDocument.load(bytes)).context.enumerateIndirectObjects().some(([, o]) => o instanceof PDFRawStream && !o.dict.get(PDFName.of('Filter'))?.toString().includes('DCT')
+    && Buffer.from(decodePDFRawStream(o).decode()).toString('latin1').toUpperCase().includes(Buffer.from(word).toString('hex').toUpperCase()));
+  expect(await holds(file.buffer, 'TOPSECRET')).toBe(true);
+  await page.goto('/redact-pdf');
+  await page.locator('input[type=file]').first().setInputFiles(file);
+  await page.locator('.side textarea').fill('TOPSECRET');
+  await page.locator('.go').click();
+  await expect(page.locator('main.done')).toBeVisible({ timeout: 60_000 });
+  const out = await download(page, info);
+  expect(await holds(out, 'TOPSECRET')).toBe(false);
+  expect(await holds(out, 'Contents')).toBe(true);
+});
+
+// The normal OCR layout pass skips ruled tables altogether; the marks table of this scan must be read too.
+test('OCR reads the words and numbers inside a ruled table', async ({ page }, info) => {
+  await page.goto('/ocr-pdf');
+  await page.locator('input[type=file]').first().setInputFiles(path.join(import.meta.dirname, '..', 'seo-audit', 'size-tests', 'samples', 'marksheet-scan-3p.pdf'));
+  await page.locator('.go').click();
+  await expect(page.locator('main.done')).toBeVisible({ timeout: 110_000 });
+  const out = path.join(info.outputDir, 'ocr.pdf');
+  await (await import('node:fs/promises')).writeFile(out, await download(page, info));
+  await page.goto('/pdf-to-text');
+  await page.locator('input[type=file]').first().setInputFiles(out);
+  await page.locator('.go').click();
+  await expect(page.locator('main.done')).toBeVisible({ timeout: 60_000 });
+  const text = (await download(page, info)).toString();
+  for (const w of ['Mathematics', 'Computer Applications', '97', '144', 'ASHA KUMARI', 'Controller of Examinations']) expect(text).toContain(w);
+});
+
 async function download(page, info) {
   const [d] = await Promise.all([page.waitForEvent('download'), page.locator('main.done .bigbtn').click()]);
   const out = path.join(info.outputDir, d.suggestedFilename());

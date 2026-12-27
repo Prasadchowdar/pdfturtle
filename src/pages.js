@@ -1,6 +1,7 @@
 // Static site pages (/page/<slug>). Original wording that describes what PDFturtle actually does.
 // The legal pages are a factual starting point; have them reviewed before running a public service.
 import { TOOLS, CATS, color } from './tools.js';
+import { KIT, SECTIONS, kitColor } from './kit/registry.js';
 
 // Build-time in the browser bundle; the server's prerendered copy of the page reads the same variable at run time.
 const CONTACT = import.meta.env?.VITE_CONTACT_EMAIL || globalThis.process?.env?.VITE_CONTACT_EMAIL || '';
@@ -27,10 +28,12 @@ const PAGES = {
     </div>`],
   pricing: ['Pricing', `
     <p class="lead">PDFturtle is free. Every tool, with no watermark, no sign-up and no daily limit.</p>
-    <div class="price-cards"><div class="price"><h2>Free</h2><p class="amount">₹0</p><ul><li>All ${TOOLS.filter((t) => !t.unavailable && !t.variant).length} tools</li><li>Workflows</li><li>Files processed on your device</li><li>Optional account to sync workflows</li></ul><a class="bigbtn" href="/">Start now</a></div></div>`],
+    <div class="price-cards"><div class="price"><h2>Free</h2><p class="amount">$0</p><ul><li>All ${TOOLS.filter((t) => !t.unavailable && !t.variant).length} tools</li><li>Workflows</li><li>Files processed on your device</li><li>Optional account to sync workflows</li></ul><a class="bigbtn" href="/">Start now</a></div></div>
+    <h2>How can it be free?</h2><p>Most tools run on your own device, so your visit costs us almost nothing. A small server handles the few conversions that need one. There are no ads, no tracking and no paid tier holding features back.</p>
+    <h2>What are the limits?</h2><p>Files sent to the server can be up to 100 MB each. Tools that run in your browser have no set limit: it depends on how much memory your device has.</p>`],
   tools: ['All tools', null], // built from the tool list
   faq: ['Frequently asked questions', `
-    <details open><summary>Are my files uploaded?</summary><p>${BROWSER} ${SERVER}</p></details>
+    <details open><summary>Are my files uploaded?</summary><p>For most tools, no: they read, change and save the file on your own device. The exceptions are Office files to PDF, PDF to PowerPoint, PDF/A, web pages to PDF and normal compression, which our server handles and then deletes at once. <a href="/page/security">Security</a> explains how.</p></details>
     <details><summary>Do I need an account?</summary><p>No. An account only keeps your saved workflows in sync across devices.</p></details>
     <details><summary>Is there a file size limit?</summary><p>Tools that run in your browser are limited only by your device's memory. Server conversions accept files up to 100 MB.</p></details>
     <details><summary>Which languages are supported?</summary><p>Text tools support Latin, Cyrillic, Greek, Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, Sinhala, Arabic, Hebrew, Thai, Chinese, Japanese and Korean. OCR supports over thirty languages.</p></details>
@@ -41,10 +44,17 @@ const PAGES = {
     <pre><code>npm install
 npm start          # builds the site and serves it with the API on port 5179</code></pre>
     <p>Optional engines: LibreOffice (Office conversions), Ghostscript (falls back to a bundled WebAssembly build), Chrome or Edge (web pages to PDF). Set <code>ANTHROPIC_API_KEY</code> to enable the AI tools. <code>GET /api/health</code> reports what the server found.</p>`],
-  business: ['PDFturtle for business', `<p class="lead">Give your team every PDF tool without sending documents to a third party: host PDFturtle on your own server and files stay inside your network.</p><p>Shared workflows let a team standardise routine jobs such as "merge, number and stamp CONFIDENTIAL".</p>`],
-  education: ['PDFturtle for education', '<p class="lead">Free PDF tools for students and teachers: combine assignments, fill forms, scan notes with a phone camera, and read scanned material with OCR, in the languages your classroom uses.</p>'],
+  business: ['PDFturtle for business', `<p class="lead">Give your team every PDF tool without sending documents to a third party: host PDFturtle on your own server and files stay inside your network.</p><p>Workflows chain routine steps, such as "merge, number and stamp CONFIDENTIAL", so a job is done the same way every time.</p>
+    <h2>Jobs teams use it for</h2><ul><li>Combine a contract and its appendices, then add page numbers or Bates numbers.</li><li>Redact names and account numbers before a file leaves the office. Redacted text is removed, not just covered.</li><li>Make scanned invoices searchable with OCR, without sending them to an outside service.</li><li>Convert finished documents to PDF/A for long-term archiving.</li></ul>
+    <h2>What it costs</h2><p>Nothing. The code is open source under the AGPL licence, so your IT team can read it, run it with Docker and keep it running on its own schedule. See <a href="/page/developers">Developers & self-hosting</a>.</p>`],
+  education: ['PDFturtle for education', `<p class="lead">Free PDF tools for students and teachers: combine assignments, fill forms, scan notes with a phone camera, and read scanned material with OCR, in the languages your classroom uses.</p>
+    <h2>For students</h2><ul><li>Join photos of handwritten homework into one PDF with Scan to PDF, straight from a phone.</li><li>Get an assignment under the upload limit of your course site with Compress PDF to size.</li><li>Turn a scanned chapter into text you can search and quote with OCR PDF.</li></ul>
+    <h2>For teachers</h2><ul><li>Put two or four slides on each printed sheet with N-up, or fold a handout into a booklet.</li><li>Split one scan of a whole class into a file per student.</li><li>Add page numbers and a header to a set of worksheets.</li></ul>
+    <h2>On school computers</h2><p>There is nothing to install and pupils do not need accounts, so no names or email addresses are collected. It works in any modern browser, on laptops, tablets and phones.</p>`],
   security: ['Security', `
-    <p>${BROWSER}</p><p>${SERVER}</p>
+    <h2>Files that stay with you</h2><p>Merging, splitting, rotating, signing, editing, redacting, OCR and every image tool and calculator work on your own device. You can check this yourself: open your browser's developer tools, choose Network, run a tool, and see that no upload takes place.</p>
+    <h2>Files that visit the server</h2><p>Office files to PDF, PDF to PowerPoint, PDF/A, web pages to PDF and text-keeping compression need engines too big for a browser. For these, each file gets its own temporary folder, which is deleted when the result has been sent, or when the conversion fails. To compress without uploading, tick “Compress on this device”.</p>
+    <h2>How the service is protected</h2>
     <ul><li>Server uploads are capped at 100 MB and conversions time out after three minutes.</li>
     <li>Web-page conversion refuses private and local network addresses and re-checks every redirect.</li>
     <li>Uploaded HTML cannot load files from the server.</li>
@@ -85,7 +95,8 @@ export function pageHTML(slug) {
   const [title, body] = page;
   const inner = slug === 'tools'
     ? `<div class="tool-index">${Object.entries(CATS).map(([k, c]) => `<div><h2>${c.label}</h2>${TOOLS.filter((t) => t.cat === k && !t.variant).map((t) =>
-      `<a href="/${t.id}"><span class="mini" style="--c:${color(t)}">${t.glyph}</span>${esc(t.name)}</a>`).join('')}</div>`).join('')}</div>`
+      `<a href="/${t.id}"><span class="mini" style="--c:${color(t)}">${t.glyph}</span>${esc(t.name)}</a>`).join('')}</div>`).join('')}${Object.entries(SECTIONS).map(([k, s]) => `<div><h2>${esc(s.label)}</h2>${KIT.filter((t) => t.sec === k).map((t) =>
+      `<a href="/${t.id}"><span class="mini" style="--c:${kitColor(t)}">${t.glyph}</span>${esc(t.name)}</a>`).join('')}</div>`).join('')}</div>`
     : body;
   return `<main class="pick page"><h1>${esc(title)}</h1><div class="page-body">${inner}</div></main>`;
 }

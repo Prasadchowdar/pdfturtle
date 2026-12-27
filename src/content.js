@@ -1,38 +1,90 @@
 // Search-facing copy: per-tool meta description, how-to steps and an explanation, plus titles and
 // descriptions for the site pages. Every claim here matches what the code does (see tools.js / server.mjs).
 
-// Size pages: how compress-to-size escalates (render.js compressTo), for people searching "extreme" compression.
-const extreme = (kb) => `There is no extreme setting to choose. If gentle compression is not enough, PDFturtle goes as far as needed by itself: lower image resolution, then pages saved as images, then grayscale. It stops at the first step that fits under ${kb} KB, and tells you if it had to save pages as images.`;
-
-// Size pages: the words people search with (Search Console, Dec 2026: "converter", "reducer", "below/under").
-const reducer = (kb, smaller) => `Looking for a ${kb} KB PDF converter or a PDF size reducer? This is that tool: it resizes your PDF to below ${kb} KB and it stays a PDF, so the portal accepts it. If the form asks for less, pick a smaller limit, such as ${smaller} KB, from the size menu.`;
-
 // Compress PDF and Compress to size: the "Compress on this device" option (render.js deviceGs).
 const ON_DEVICE = 'To keep a file on your device, tick Compress on this device: the same Ghostscript engine then runs in your browser and nothing is uploaded. It is slower, and the first time it downloads an 11 MB engine, which your browser keeps for next time.';
 
 export const TOOL_CONTENT = {
   'merge-pdf': {
+    title: 'Merge PDF files online: combine PDFs into one, free',
     meta: 'Merge PDF files into one document in seconds. Drag to set the order, combine as many PDFs as you need. Free, no sign-up, and files stay on your device.',
-    steps: ['Select or drop the PDF files you want to combine.', 'Drag the file cards into the order you want the pages to appear.', 'Press Merge PDF and download the single combined document.'],
+    steps: [
+      'Select or drop the PDF files you want to combine. You can add more later.',
+      'Drag the file cards into the order you want, or use A→Z to sort them by name.',
+      'Press Merge PDF and download the single combined document.',
+    ],
     about: [
-      'PDFturtle joins whole documents end to end: every page of the first file, then every page of the second, and so on. Page sizes, links inside each document, fonts and images are copied as they are, so nothing is re-rendered or blurred.',
-      'Merging happens inside your browser. The files are read from your disk, combined in memory and saved straight back, so contracts, bank statements and ID scans never travel to a server. Need only some pages from each file? Run Extract pages first, or use Organize PDF after merging to drop the pages you do not need.',
+      'PDFturtle joins whole documents end to end: every page of the first file, then every page of the second, and so on. Each page keeps its own size, so an A4 letter and a US Letter invoice can sit in the same file. Fonts and images are copied as they are, and nothing is blurred.',
+      'Merging happens inside your browser. The files are read from your disk, combined in memory and saved straight back, so contracts, bank statements and ID scans never travel to a server.',
+      'Two things do not survive the join: bookmarks, and form boxes you can type in. If one of the files is a form, fill it in before you merge, or run it through Flatten PDF so the answers become part of the page.',
+    ],
+    table: { title: 'Joining more than whole files', head: ['You want to', 'Do this'], rows: [
+      ['Use only some pages of a file', 'Run Extract pages on it first, then merge the result'],
+      ['Put a page into the middle of another PDF', 'Merge both, then drag the page into place with Organize PDF'],
+      ['Interleave front and back sides from a one-sided scanner', 'Use Merge front and back scans, which alternates the pages'],
+      ['Add photos or a JPG scan', 'Turn them into a PDF with JPG to PDF, then merge'],
+      ['Make all pages the same size', 'Merge, then choose one page size in Resize PDF'],
+      ['Meet an upload limit', 'Merge first, then compress the combined file once with Compress PDF to size'],
+    ], note: 'Merging does not shrink or grow your files. In our test a 275 KB certificate, a 728 KB scan and a 59 KB report came out as one PDF of 1.06 MB, the sum of the three.' },
+    faq: [
+      ['Is there a limit on how many PDFs I can merge?', 'PDFturtle sets none. Everything is held in your device’s memory, so a phone will reach its limit before a computer does.'],
+      ['Why can’t one of my files be added?', 'It is probably locked with a password. Remove the password with Unlock PDF, then add the unlocked copy.'],
+      ['Can I undo a merge?', 'Your original files are not changed. If you only have the merged PDF, Split PDF can cut it up again.'],
     ],
   },
   'split-pdf': {
-    meta: 'Split a PDF into separate files by page ranges or every few pages. Extract chapters, invoices or single pages free in your browser, with no upload needed.',
-    steps: ['Choose the PDF you want to split.', 'Type the page ranges to keep (for example 1-3, 4-8) or pick a fixed number of pages per file.', 'Press Split PDF and download the parts, bundled as a ZIP when there is more than one.'],
+    title: 'Split PDF online: cut it by pages or ranges, free',
+    meta: 'Split a PDF into separate files: by page ranges, every few pages, or one file per page. A free PDF splitter that runs in your browser, with no upload.',
+    steps: [
+      'Choose the PDF you want to split.',
+      'Pick a split mode: custom ranges, a fixed number of pages per file, or every page on its own.',
+      'Press Split PDF. You get a PDF for each part, bundled in a ZIP when there is more than one.',
+    ],
     about: [
-      'Splitting is useful when a scanner saved a whole stack of documents as one file, or when you need to send a single chapter of a long report. Ranges can be listed in any order, and you can ask for all ranges to be merged into one new file instead of separate ones.',
-      'Each part is a real PDF with the original page content, not a picture of it, so text stays searchable and selectable. The work runs locally in your browser, which also makes it fast for large files: there is nothing to upload and nothing to wait for on a server.',
+      'Splitting separates one PDF into several smaller ones. It helps when a scanner saved a stack of letters as a single file, when each invoice in a monthly export has to go to a different person, or when a form wants one document per upload box.',
+      'Every part is a real PDF with the original page content rather than a picture of it, so text can still be searched and copied. Bookmarks are not carried into the parts, and form boxes in them can no longer be typed in.',
+      'Ranges can overlap and can come in any order. With 1-3, 2-5 the second and third pages end up in both files, which is handy when two sections share a page. Tick Merge all ranges in one PDF to get a single file with just those pages instead.',
+    ],
+    table: { title: 'Three ways to cut a PDF, using a 10-page example', head: ['Split mode', 'Setting', 'You get'], rows: [
+      ['Custom ranges', '1-3, 4-10', 'Two files: pages 1 to 3 and pages 4 to 10'],
+      ['Custom ranges', '1-2, 9-', 'Two files: pages 1 to 2 and pages 9 to 10'],
+      ['Custom ranges, merged into one', '1, 5, 10', 'One file with three pages'],
+      ['Fixed ranges', '3 pages per file', 'Four files: 1-3, 4-6, 7-9 and 10'],
+      ['Extract every page', 'None', 'Ten files with one page each'],
+    ], note: 'Do the parts add up? For scans, yes: a 2.43 MB scan of ten pages split every three pages gave files of 728, 728, 728 and 243 KB. For typed documents each part needs its own copy of the fonts, so our 59 KB report split into seven single pages came to 266 KB in total.' },
+    faq: [
+      ['How do I split a PDF in half?', 'Choose Fixed ranges and type half the page count as the pages per file. For a 24-page PDF, type 12.'],
+      ['Can I split a PDF by file size?', 'Not by an exact size. Split it into page groups, then run any part that is still too large through Compress PDF to size.'],
+      ['Can I cut one page into two halves?', 'Splitting works on whole pages. To keep only part of a page, use Crop PDF.'],
+      ['What are the files called?', 'Each part has its page numbers in its name, so you can tell the pieces apart after unzipping.'],
     ],
   },
   'remove-pages': {
-    meta: 'Delete pages from a PDF by number or range: blank pages, ads, cover sheets. Free online and private, because the file is edited in your own browser.',
-    steps: ['Select the PDF that has pages you want gone.', 'Enter the pages to delete, such as 2, 5-7.', 'Press Remove pages and download the shorter PDF.'],
+    title: 'Remove pages from a PDF: delete by number or range, free',
+    meta: 'Delete pages from a PDF by number or range, such as 2, 5-7. Drop blank pages, cover sheets and ads. Free, private, and the pages you keep are unchanged.',
+    steps: [
+      'Select the PDF that has pages you want gone.',
+      'Type the page numbers to delete. Use commas between them and a dash for a range.',
+      'Press Remove pages and download the shorter PDF. Your original file is not changed.',
+    ],
     about: [
-      'Use Remove pages to drop blank scans, duplicated sheets or pages you are not allowed to share. Everything you keep is copied unchanged, including text, images and page size.',
-      'If you would rather pick pages by looking at them, Organize PDF shows thumbnails and lets you delete pages with a click. Remove pages is quicker when you already know the page numbers, especially in long documents.',
+      'Type what should go and everything else stays, in the same order. The numbers are positions in the file, counted from 1, which is not always the number printed on the page: in a report with a cover and a contents page, printed page 1 may be the third page of the PDF. Your PDF viewer shows the position in its page box.',
+      'The pages you keep are copied over as they are, so text stays selectable and scans are not compressed again. Bookmarks are not carried over, and boxes in a fillable form can no longer be typed in, so fill the form first and delete pages afterwards.',
+      'Prefer to see the pages? Organize PDF shows a thumbnail of each one with a delete button. If you only want to clear out empty sheets from a scan, Remove blank pages finds them for you.',
+    ],
+    table: { title: 'What to type to delete pages', head: ['To delete', 'Type', 'Kept from a 10-page PDF'], rows: [
+      ['One page', '3', '1, 2, 4 to 10'],
+      ['A few separate pages', '2, 5, 9', '1, 3, 4, 6, 7, 8, 10'],
+      ['A run of pages', '4-6', '1 to 3 and 7 to 10'],
+      ['Everything from page 8 to the end', '8-', '1 to 7'],
+      ['Everything up to page 3', '-3', '4 to 10'],
+      ['A mix', '1, 4-6, 10', '2, 3, 7, 8, 9'],
+    ], note: 'Deleting pages also makes the file smaller. In our test, removing 2, 5-7 from a 10-page colour scan took it from 2.43 MB to 1.46 MB, and the six remaining page images were byte for byte the same.' },
+    faq: [
+      ['Why does it say my range is outside the document?', 'A number is higher than the last page, or a range is written backwards, such as 7-5. The message tells you how many pages the PDF has.'],
+      ['Can I get a deleted page back?', 'Not from the new file: the page is left out of it. Your original PDF is still on your device, so start again from that one.'],
+      ['Can I delete every page except a few?', 'Yes, but Extract pages is quicker: type the pages to keep instead of the ones to throw away.'],
+      ['Is deleting a page enough to hide private details?', 'Yes: the page, its text and its pictures are left out of the new file, not just hidden. The same words may still appear on pages you keep, so check those too. To hide a name or number on a page you are keeping, use Redact PDF.'],
     ],
   },
   'extract-pages': {
@@ -60,12 +112,30 @@ export const TOOL_CONTENT = {
     ],
   },
   'compress-pdf': {
+    title: 'Compress PDF online: three levels, text stays sharp, free',
     meta: 'Compress PDF files to a smaller size while keeping text sharp and selectable. Choose extreme, recommended or light compression. Free, no account needed.',
-    steps: ['Select one or more PDFs.', 'Pick a level: extreme for the smallest file, recommended for a balance, or less compression for print quality.', 'Press Compress PDF and see how much smaller each file became.'],
+    steps: [
+      'Select one or more PDFs.',
+      'Pick a level: extreme for the smallest file, recommended for a balance, or less compression for print quality.',
+      'Press Compress PDF and see how much smaller each file became.',
+    ],
     about: [
-      'Most of a PDF’s size is usually images. PDFturtle resamples and recompresses them to the resolution the chosen level needs, removes duplicate copies of the same image, and rewrites the file structure more compactly. Text and vector graphics stay as they are, so the result is still searchable.',
-      'This full-quality compression runs on the PDFturtle server with Ghostscript, and files are deleted as soon as the result is sent back. If the server is unavailable, a fallback compresses in your browser by turning pages into optimised images. If a file cannot get any smaller, you get the original back rather than a bigger one.',
+      'Most of a PDF’s size is usually images. PDFturtle lowers them to the resolution the chosen level needs, removes duplicate copies of the same image, and rewrites the file structure more compactly. Text and vector drawings stay as they are, so the result is still searchable and prints sharply.',
+      'How much you save depends on what is inside. Photos taken with a phone hold far more detail than a page needs and shrink the most. A file that is mostly typed text is already small. Scans at 200 DPI or less only shrink with Extreme, because the other levels leave images at that resolution alone.',
+      'The compression runs on the PDFturtle server with Ghostscript, and your file is deleted as soon as the result is sent back. If the server is unavailable, a fallback in your browser turns pages into optimised images instead. If a file cannot get any smaller, you get the original back rather than a bigger one.',
       ON_DEVICE,
+    ],
+    table: { title: 'What each level did to four test documents', head: ['Document', 'Original', 'Less', 'Recommended', 'Extreme'], rows: [
+      ['Phone photos of a form, 2 pages', '1.97 MB', 'No change', '175 KB', '67 KB'],
+      ['Scanned table, 3 pages at 200 DPI', '728 KB', 'No change', 'No change', '117 KB'],
+      ['Scanned certificate, 1 page at 200 DPI', '275 KB', 'No change', 'No change', '39 KB'],
+      ['Typed report, 7 pages', '59 KB', '51 KB', '49 KB', '49 KB'],
+    ], note: 'Measured on 27 December 2026 on made-up documents, with Ghostscript’s WebAssembly build. The live site uses the native build, so sizes can differ a little.' },
+    faq: [
+      ['Which level should I choose?', 'Start with Recommended. If the file barely changes, it is probably a scan: try Extreme and check that small print is still readable. Choose Less when the PDF will be printed professionally.'],
+      ['I need the file under a certain size. Which level is that?', 'None of them aims at a number. Compress PDF to size does: give it the limit and it finds the best quality that fits.'],
+      ['Will the text still be selectable?', 'Yes, whenever Ghostscript does the work, on the server or on your device. Only the browser fallback turns pages into pictures.'],
+      ['Can I compress the same file twice?', 'You can, but images lose a little more each time. Go back to the original and choose a stronger level instead.'],
     ],
   },
   'compress-pdf-to-size': {
@@ -79,79 +149,154 @@ export const TOOL_CONTENT = {
     ],
   },
   'compress-pdf-to-50kb': {
-    meta: 'Compress a PDF to under 50 KB for strict upload limits on application forms. Finds the best quality that fits. Free, private, no sign-up needed.',
-    steps: ['Select your PDF (one or two pages works best at this size).', 'Keep 50 KB selected.', 'Press Compress to size and check the result is readable before uploading.'],
+    meta: 'Compress a PDF to under 50 KB for strict upload limits. See how many pages fit and how sharp they stay. Free, private, no sign-up needed.',
+    steps: [
+      'Select your PDF. One or two pages works best at this size.',
+      'Keep 50 KB selected.',
+      'Press Compress to size and check the result is readable before uploading.',
+    ],
     about: [
-      '50 KB is one of the strictest limits you will meet, often used for a single certificate, ID card or caste or income certificate. It is enough for one or two typed pages with their text kept, but a scanned page usually has to be saved as a lower-resolution image, and sometimes in grayscale, to fit.',
-      'PDFturtle tries the gentlest methods first and only lowers quality as far as needed. If even the smallest version is above 50 KB, it tells you so instead of handing back a file that will be rejected.',
+      '50 KB is one of the strictest limits you will meet, often used for a single certificate, ID card or proof of address. To picture it: a page scanned in colour at 200 DPI is about 243 KB, so it has to lose four fifths of its size.',
+      'Typed PDFs have it easier. Text takes very little room, and our seven-page report landed at 49 KB with every word still selectable. Scans are different: at this size their pages are usually redrawn as lower-resolution pictures, and longer ones in grayscale.',
+      'If even the smallest version is above 50 KB, PDFturtle says so instead of handing back a file that will be rejected.',
     ],
     tested: 'All four samples fit under 50 KB. The three scans had their pages redrawn as new images: 96 DPI for the one-page certificate, 72 DPI for the two phone photos and 56 DPI for the three-page mark sheet. As the image below shows, the marks and subject names stay readable at 56 DPI, but the tiny note at the bottom became too blurry to read. The typed report kept its selectable text at 49 KB. Check small print before you upload at this size.',
     tipsTitle: 'Getting a scan under 50 KB',
-    tips: ['Scan or photograph only the document, cropping away the table and margins.', 'One page per file: split multi-page certificates if the portal allows separate uploads.', 'A clean scan of black text on white compresses far smaller than a shadowed phone photo.', 'If the form accepts JPG instead of PDF, a single image is often smaller still.'],
+    tips: [
+      'Scan or photograph only the document, cropping away the table and margins.',
+      'One page per file: split multi-page certificates if the form allows separate uploads.',
+      'A clean scan of black text on white compresses far smaller than a shadowed phone photo.',
+      'If the form accepts JPG instead of PDF, a single image is often smaller still.',
+    ],
+    faq: [
+      ['Why is my 50 KB file blurry?', 'It has too many scanned pages for the space. Remove pages you do not need, or split the file. Going from three pages to one raised our test scan from 56 to 96 DPI.'],
+      ['My form says 50 KB minimum, not maximum. Can I make a PDF bigger?', 'Yes. Set Minimum file size to 50 KB and choose a higher maximum. A smaller file is padded with empty data and its pages are not changed.'],
+    ],
   },
   'compress-pdf-to-100kb': {
     title: 'Compress PDF to 100KB: free online PDF size reducer',
-    meta: 'Compress or resize a PDF to under 100 KB for application forms and portals. A free PDF size reducer that keeps text where it can. No sign-up, no watermark.',
-    steps: ['Select or drop your PDF.', '100 KB is already selected.', 'Press Compress to size and download the file that fits.'],
+    meta: 'Reduce a PDF to under 100 KB for application forms and portals. A free PDF size reducer that keeps text where it can. No sign-up, no watermark.',
+    steps: [
+      'Select or drop your PDF.',
+      '100 KB is already selected.',
+      'Press Compress to size and download the file that fits.',
+    ],
     about: [
-      '100 KB is a very common limit for documents such as mark sheets, certificates and proof of address on online forms. Typed documents of several pages usually fit while keeping selectable text. A one- to three-page scan usually fits as page images at readable quality.',
-      'PDFturtle aims under 100,000 bytes, so the file is accepted whether the portal counts a kilobyte as 1,000 or 1,024 bytes. Everything happens on your device unless compression that keeps text needs the PDFturtle server, which deletes the file straight after.',
-      reducer(100, 50),
+      '100 KB is the usual limit for one supporting document on an online form, such as a certificate, a payslip or a proof of address. It gives a single scanned page twice the room of a 50 KB limit, enough to keep small print sharp.',
+      'The turning point is around three scanned pages. Up to there everything is readable. With five, the fine print goes, and with ten the words themselves become hard to make out. Typed documents of many pages normally fit without any visible change.',
+      'The target is 100,000 bytes, not 102,400. Some sites count a kilobyte as 1,000 bytes and others as 1,024, and a file made here passes both.',
     ],
     tested: 'At 100 KB the certificate kept 120 DPI with Ghostscript (98 KB). For the three-page mark sheet and the phone photos, redrawing the pages gave more resolution than Ghostscript could at this size, 84 and 110 DPI, so PDFturtle used that: the table in the image below is sharp and even the small print is just about readable. The typed report was already small enough to come back unchanged.',
     tipsTitle: 'If it will not fit in 100 KB',
-    tips: ['Remove pages the form does not ask for, such as instruction sheets or blank backs, with Remove pages.', 'Rescan at 150 to 200 DPI; 300 DPI or higher wastes space for on-screen reading.', 'Colour photos of documents are large; grayscale is usually acceptable for certificates.'],
+    tips: [
+      'Remove pages the form does not ask for, such as instruction sheets or blank backs, with Remove pages.',
+      'Rescan at 150 to 200 DPI; 300 DPI or higher wastes space for on-screen reading.',
+      'Need to search or copy the text? Run OCR PDF first and compress after. In our test that kept 95% of the words, against 58% the other way round.',
+    ],
+    faq: [
+      ['Is this a 100 KB PDF converter?', 'It changes the size, not the type: you put in a PDF and get a PDF below 100 KB. To turn Word files or photos into a PDF first, use Word to PDF or JPG to PDF.'],
+      ['Can I compress a PDF from 1 MB to 100 KB?', 'Usually, if it has only a few pages. Our two phone photos of a form went from 1.97 MB to 99 KB and stayed readable at 110 DPI.'],
+    ],
   },
   'compress-pdf-to-200kb': {
     title: 'Compress PDF to 200KB: extreme compression, free',
-    meta: 'Compress a PDF to under 200 KB for forms and portals with a 200 KB upload limit. Extreme compression only when needed, text kept when possible. Free and private.',
-    steps: ['Select or drop your PDF.', '200 KB is already selected.', 'Press Compress to size and download the result.'],
+    meta: 'Compress a PDF to under 200 KB for forms and portals with a 200 KB upload limit. Strong compression only when needed, text kept when possible. Free.',
+    steps: [
+      'Select or drop your PDF.',
+      '200 KB is already selected.',
+      'Press Compress to size and download the result.',
+    ],
     about: [
-      'With 200 KB there is room for a few scanned pages in colour, or a longer typed document with its text intact. It is a common limit for degree certificates, experience letters and multi-page ID proofs.',
-      'PDFturtle first tries methods that keep the text selectable. Only if those are not enough does it save pages as images, picking the highest resolution and quality that still lands under 200 KB.',
-      extreme(200),
+      'With 200 KB there is room for two or three scanned pages in colour with even the small print intact, or a long typed document untouched. It is a common limit for degree certificates, reference letters and ID proofs with two sides.',
+      'You do not have to choose between light and extreme compression here. PDFturtle starts gently and gets stronger only until the file fits. In our three-page scan the images settled at 100 DPI and the pages were never turned into pictures, so any selectable text would have stayed selectable.',
+      'From about five scanned pages, it switches to redrawing pages as images, because that looks sharper at the same size. The result screen tells you when this happened.',
     ],
     tested: 'With 200 KB to work with, every sample fit with Ghostscript alone, without redrawing pages: the mark sheet at 179 KB with images kept at up to 100 DPI, the certificate at 166 KB (150 DPI) and the phone photos at 154 KB (120 DPI). PDFturtle searches for the highest quality that still fits, so a larger limit gives a sharper file.',
     tipsTitle: 'Getting the best quality at 200 KB',
-    tips: ['Merge only the pages asked for, then compress the merged file once rather than compressing each page separately.', 'Photograph documents in even daylight; shadows and gradients take up a lot of space.', 'Check small print, like roll numbers and dates, is still legible after compressing.'],
+    tips: [
+      'Merge only the pages asked for, then compress the merged file once rather than compressing each page separately.',
+      'Photograph documents in even daylight; shadows and gradients take up a lot of space.',
+      'Check small print, like reference numbers and dates, is still legible after compressing.',
+    ],
+    faq: [
+      ['How do I get extreme compression?', 'Just set the limit. The lower the number, the harder PDFturtle compresses. If you want the smallest possible file with no limit in mind, use Compress PDF and choose Extreme.'],
+      ['The site still says my 200 KB file is too large. Why?', 'Check whether the limit is for all documents together. If it is, choose a smaller size for each one, for example 100 KB for two files.'],
+    ],
   },
   'compress-pdf-to-300kb': {
     title: 'Compress PDF to 300KB: free online PDF size reducer',
-    meta: 'Compress or resize a PDF to under 300 KB for job, exam and admission portals. A free PDF size reducer that keeps the most quality that fits. No sign-up needed.',
-    steps: ['Select or drop your PDF.', '300 KB is already selected.', 'Press Compress to size and download.'],
+    meta: 'Reduce a PDF to under 300 KB for job, visa and admission uploads. See how many scanned pages fit at good quality. Free, private, no sign-up needed.',
+    steps: [
+      'Select or drop your PDF.',
+      '300 KB is already selected.',
+      'Press Compress to size and download.',
+    ],
     about: [
-      '300 KB comfortably fits a handful of scanned pages at good readability, or a long typed document without any loss. It suits combined uploads, such as several semester mark sheets in one file.',
-      'If your file is already under 300 KB, PDFturtle gives it back unchanged rather than lowering the quality for nothing.',
-      reducer(300, 100),
-      extreme(300),
+      'A colour page scanned at 200 DPI is about 243 KB, so a one-page scan often passes a 300 KB limit with no compression at all. PDFturtle checks that first: a file already under the limit comes back exactly as it was.',
+      'Up to five scanned pages stay sharp at this size, including the small print. That makes it a comfortable limit for a set of certificates or a signed form with its attachments. Ten pages still fit with the main text clear, but footnotes start to blur.',
+      'For a 1 MB or 2 MB file made from phone photos, expect a big drop with little visible change. The two photos in our test went from 1.97 MB to 272 KB and kept up to 150 DPI.',
     ],
     tested: 'The 275 KB certificate scan was already under 300 KB, so it came back exactly as it was, with no quality lost. The mark sheet (728 KB) was compressed to 270 KB with images kept at up to 120 DPI, and the phone photos (about 2 MB) to 272 KB at up to 150 DPI, both with Ghostscript, keeping any text in them selectable.',
     tipsTitle: 'Combining documents for one upload',
-    tips: ['Use Merge PDF to join the documents in the order the form lists them, then compress the merged file.', 'Rotate sideways pages first with Organize PDF; reviewers notice.', 'Name the file clearly, for example with your application number, if the portal shows file names.'],
+    tips: [
+      'Use Merge PDF to join the documents in the order the form lists them, then compress the merged file.',
+      'Turn sideways pages upright first with Organize PDF; reviewers notice.',
+      'If the form also sets a minimum, such as 50 KB, choose it under Minimum file size and small files are padded to reach it.',
+    ],
+    faq: [
+      ['Can I convert a PDF to 300 KB without losing quality?', 'If it is typed, usually yes. If it is a scan of one page, often yes. Longer scans lose some image resolution, and the table above shows how much to expect.'],
+      ['How do I make a PDF less than 300 KB on a phone?', 'The same way: open this page in your phone’s browser, pick the file and press Compress to size. There is no app to install.'],
+    ],
   },
   'compress-pdf-to-500kb': {
     title: 'Compress PDF to 500KB: extreme compression, free',
-    meta: 'Compress a PDF to under 500 KB for portals and email systems with a 500 KB limit. Extreme compression only when the file needs it, so scans stay readable. Free and private.',
-    steps: ['Select or drop your PDF.', '500 KB is already selected.', 'Press Compress to size and download.'],
+    meta: 'Reduce a PDF to less than 500 KB for portals and email systems. Even ten scanned pages stay readable in our tests. Free, private, no sign-up.',
+    steps: [
+      'Select or drop your PDF.',
+      '500 KB is already selected.',
+      'Press Compress to size and download.',
+    ],
     about: [
-      'At 500 KB, multi-page scanned documents such as a full set of mark sheets, a rent agreement or bank statements usually fit at good readability, and most typed documents need no compression at all.',
-      'PDFturtle searches for the highest quality that still fits, so a 500 KB limit gives sharper pages than a 100 KB one from the same file.',
-      extreme(500),
+      '500 KB is where multi-page scans stop being a struggle. Two colour pages at 200 DPI are under it before you start. Five pages keep 120 DPI, and ten pages still hold 96 DPI, at which the small print in our test document could be read.',
+      'It suits a rental contract, a set of bank statements or a full set of transcripts in one upload. Beyond ten scanned pages, quality falls quickly: at twenty, only the main text is clear.',
+      'A higher limit gives you a better file, not just a bigger one. PDFturtle uses the space you allow, so choose the largest size the form accepts. The same scan that had to drop to 84 DPI for 100 KB kept 150 DPI here.',
     ],
     tested: 'At 500 KB the mark sheet came out at 460 KB with images kept at up to 150 DPI, and in the image below it looks almost identical to the original; with a 100 KB limit the same file had to drop to 84 DPI. The phone photos landed at 272 KB, the same as with a 300 KB limit, because the next quality step up would not have fit.',
     tipsTitle: 'Large scans',
-    tips: ['If a long scan still does not fit, split it with Split PDF and upload the parts the form asks for.', 'Run OCR PDF after compressing if you want the scanned text to be searchable.', 'Bank statements downloaded as PDFs are usually small already; scans are what make files large.'],
+    tips: [
+      'If a long scan still does not fit, split it with Split PDF and upload the parts the form asks for.',
+      'Want the scanned text to be searchable? Run OCR PDF before compressing. Afterwards it adds about 13 KB per page and can push the file back over the limit.',
+      'Bank statements downloaded as PDFs are usually small already; scans are what make files large.',
+    ],
+    faq: [
+      ['How do I reduce a PDF below 500 KB without blurring it?', 'Keep it to ten scanned pages or fewer, and start from the original scan rather than a copy that was already compressed.'],
+      ['Do I need extreme compression for 500 KB?', 'Rarely. This limit leaves room for the gentler steps, and the three-page scan in our test only had its images lowered from 200 to 150 DPI. The strongest steps, redrawing pages as pictures and then removing colour, happen by themselves when a long scan leaves no other way.'],
+      ['Will a 5 MB PDF go down to 500 KB?', 'It depends on what fills it. Phone photos shrink a lot: ours lost 86% of their size on the way to this limit. A PDF full of detailed drawings may not get there, and PDFturtle will tell you.'],
+    ],
   },
   'compress-pdf-to-1mb': {
-    meta: 'Compress a PDF to under 1 MB for uploads, email attachments and portals with a 1 MB limit. High quality kept where possible. Free and private.',
-    steps: ['Select or drop your PDF.', '1 MB is already selected.', 'Press Compress to size and download.'],
+    title: 'Compress PDF to 1MB: keep long scans sharp, free',
+    meta: 'Compress a PDF to under 1 MB for uploads and email attachments. In our tests even a 20-page scan stayed readable. Free, private, no sign-up.',
+    steps: [
+      'Select or drop your PDF.',
+      '1 MB is already selected.',
+      'Press Compress to size and download.',
+    ],
     about: [
-      'A 1 MB limit is generous for most documents: long reports, application bundles and scanned files of a dozen pages or more usually fit with little visible change. It is a common limit on government portals and some email systems.',
-      'For larger files, such as presentations exported to PDF with many photos, PDFturtle first tries compression that keeps text and vector graphics sharp before falling back to page images.',
+      'One megabyte is generous. Reports, contracts and slide exports made on a computer often fit untouched, and in our tests a 20-page colour scan came in at 970 KB with its small print still readable.',
+      'Use this limit for email systems and portals that refuse larger attachments. For big files, such as presentations with many photos, compression that keeps text and drawings sharp is tried first, and pages become pictures only if that is not enough.',
     ],
     tested: 'Three of the four samples were already under 1 MB and came back untouched, including the three-page mark sheet scan (728 KB). Only the phone photos (about 2 MB) needed compressing, and they landed at 869 KB with images kept at up to 200 DPI, using most of the allowed size for quality. The image below shows the mark sheet unchanged at this limit.',
     tipsTitle: 'Very large PDFs',
-    tips: ['If a file is several times larger than 1 MB, check for oversized photos and consider removing pages you do not need first.', 'For email, sharing a link from cloud storage avoids size limits altogether.', 'Keep the original: compressing an already compressed file again loses more quality.'],
+    tips: [
+      'If a file is several times larger than 1 MB, check for oversized photos and consider removing pages you do not need first.',
+      'For email, sharing a link from cloud storage avoids size limits altogether.',
+      'Keep the original: compressing an already compressed file again loses more quality.',
+    ],
+    faq: [
+      ['Is 1 MB counted as 1,000 or 1,024 KB?', 'We aim for 1,000,000 bytes, the stricter of the two, so the file is accepted either way.'],
+      ['Do you have a 2 MB option?', 'Yes. Choose 2 MB in the Maximum file size menu on this page.'],
+    ],
   },
   // Exam pages: every limit below is copied from the official bulletin linked in `limits.source`.
   'compress-pdf-for-neet': {
@@ -205,11 +350,31 @@ export const TOOL_CONTENT = {
     ],
   },
   'ocr-pdf': {
-    meta: 'Make scanned PDFs searchable with OCR. Recognises text in 33 languages, including Hindi, Tamil, Telugu and Bengali. Free, private, runs in your browser.',
-    steps: ['Select a scanned PDF.', 'Choose the document’s language, and a second one if the text is mixed.', 'Press OCR PDF and download a PDF you can search, select and copy from.'],
+    title: 'OCR PDF online: make a scanned PDF searchable, free',
+    meta: 'Free online OCR for PDF. Turn a scan into a PDF you can search, select and copy, in 33 languages. Reads tables too. Runs in your browser, no upload.',
+    steps: [
+      'Select a scanned PDF.',
+      'Choose the document’s language, and a second one if the text is mixed.',
+      'Press OCR PDF and download a PDF you can search, select and copy from.',
+    ],
     about: [
-      'OCR (optical character recognition) reads the letters in a scanned image. PDFturtle keeps your page exactly as it looks and adds an invisible text layer on top, placed over the words it recognised, so search and copy work while the page appears unchanged.',
-      'Recognition runs on your own device with the Tesseract engine; only the language data is downloaded. That means confidential scans are never uploaded, and it works for 33 languages, including Indian scripts such as Devanagari, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati and Gurmukhi.',
+      'A scan is a photograph of a page: you can read it, but your computer cannot. OCR (optical character recognition) reads the letters and adds them as an invisible layer of text on top of the picture. The page looks exactly the same, and search, select and copy start to work.',
+      'Each page is read twice. The first pass follows the lines of normal text in reading order. The second looks for loose words and picks up what the first one skips, which is mostly text inside ruled tables such as invoices, mark sheets and price lists.',
+      'Recognition runs on your own device with the open-source Tesseract engine, so confidential scans are never uploaded. Only the data for the chosen language is downloaded, once. The 33 languages include English, Spanish, French, German, Arabic, Chinese, Japanese, Korean, Hindi, Tamil, Telugu and Bengali.',
+    ],
+    table: { title: 'How accurate is it? Our test results', head: ['Scan', 'Words on the page', 'Read correctly'], rows: [
+      ['Printed report page, 200 DPI', '367', '367 (100%)'],
+      ['Table with ruled lines, 150 DPI', '129', '125 (97%)'],
+      ['The same table, 100 DPI', '129', '105 (81%)'],
+      ['The same table, 72 DPI', '129', '78 (60%)'],
+      ['Decorated certificate, 200 DPI', '85', '83 (98%)'],
+      ['Phone photo of a filled-in form', '52', '48 (92%)'],
+    ], note: 'Measured on 27 December 2026 with English text on made-up documents created for testing. Real scans with stains, folds or handwriting will do worse. Scan at 150 DPI or more: 200 and 300 DPI were no better than 150.' },
+    faq: [
+      ['Should I run OCR before or after compressing?', 'Before. On our three-page table, running OCR and then compressing to 100 KB kept 95% of the words. Compressing to 100 KB first and then running OCR found only 58%, because the letters were already blurred. OCR also adds about 13 KB per page, which could push a compressed file back over its limit.'],
+      ['Can it read handwriting?', 'Not reliably. The engine is trained on printed text. Neat block letters sometimes work, joined writing usually does not.'],
+      ['How do I get the text into Word?', 'Run OCR first, then open the result in PDF to Word, or in PDF to text if you only need the words.'],
+      ['Why is the copied text wrong or empty?', 'The most common reason is the wrong document language. Sideways pages also fail, so turn them upright with Rotate PDF and try again.'],
     ],
   },
   'jpg-to-pdf': {
@@ -301,11 +466,30 @@ export const TOOL_CONTENT = {
     ],
   },
   'rotate-pdf': {
-    meta: 'Rotate PDF pages 90, 180 or 270 degrees, for all files at once or one by one. Fix sideways and upside-down scans for free, with no upload needed.',
-    steps: ['Select one or more PDFs.', 'Rotate all of them together, or use the button on each file to rotate just that one.', 'Press Rotate PDF and download.'],
+    title: 'Rotate PDF online and save it permanently, free',
+    meta: 'Rotate a PDF 90, 180 or 270 degrees and save it that way. Fix sideways or upside-down pages in one file or many. Free, no quality loss, no upload.',
+    steps: [
+      'Select one or more PDFs, or drop them on the page.',
+      'Press ↻ on a file to turn it 90° clockwise, again for 180° and 270°. To turn every file at once, choose Right, Left or Upside down under Rotate all files.',
+      'Press Rotate PDF and download. Several files arrive together in a ZIP.',
+    ],
     about: [
-      'Rotation is saved as a page setting, the way PDF readers expect, so the page content is not redrawn and quality is not touched.',
-      'To rotate only some pages of a document, use Organize PDF, which lets you turn individual pages.',
+      'The Rotate button in most PDF viewers only turns the page on your screen: close the file, open it again, and it is sideways once more. This tool changes the file itself. Every PDF page carries a rotation value of 0, 90, 180 or 270 degrees that viewers, browsers and printers follow, and PDFturtle rewrites that value, so the page stays the right way up for everyone you send it to.',
+      'Because only that value changes, nothing is redrawn. Text stays selectable, scans keep every pixel, and links, bookmarks and form fields stay where they were. Turning a page right and later left again brings you back to where you started, with no loss each time.',
+      'A turn is added to any rotation the page already has. If pages in one file point different ways, a single turn for the whole file cannot fix them all: open it in Organize PDF, which shows every page and has a rotate button on each one.',
+    ],
+    table: { title: 'Which way should I turn it?', head: ['What you see', 'Choose', 'Result'], rows: [
+      ['The top of the page points left', 'Right (90°)', 'Upright'],
+      ['The top of the page points right', 'Left (90°)', 'Upright'],
+      ['The page is upside down', 'Upside down (180°)', 'Upright'],
+      ['An upright portrait page you want on its side', 'Right or Left (90°)', 'Landscape page, with the text on its side'],
+      ['Only some pages are sideways', 'Use Organize PDF', 'Each page turned on its own'],
+    ], note: 'We tested this on a 10-page colour scan of 2.43 MB: the rotated file was 118 bytes bigger, and all ten page images were byte for byte the same as before.' },
+    faq: [
+      ['How do I make the rotation permanent?', 'Download the file from this page and use that copy. The rotation is stored inside it, so it opens the same way in Adobe Reader, a web browser, a phone or an email preview.'],
+      ['Can I turn a portrait PDF into landscape?', 'Rotating turns the paper and the text together. If you want upright text on a landscape page, use Resize PDF and set the orientation to Landscape: the page is scaled to fit the wider sheet.'],
+      ['Does rotating reduce quality?', 'No. Images and text are not saved again, only the page’s rotation value.'],
+      ['It says the PDF is password-protected. What now?', 'Open it with Unlock PDF first, using its password, then rotate the unlocked copy.'],
     ],
   },
   'add-page-numbers': {
@@ -765,7 +949,7 @@ for (const [a, b] of [['jpg', 'png'], ['png', 'jpg'], ['webp', 'jpg'], ['webp', 
 export const PAGE_META = {
   workflows: ['PDF workflows: chain tools into one click · PDFturtle', 'Save a sequence of PDF tools, like merge, add page numbers and compress, with your settings, then run it on any files in one click. Free.'],
   features: ['Features: free, private PDF tools · PDFturtle', 'See what PDFturtle does: 50+ PDF tools that run in your browser, support Indian scripts, keep files private and need no account or installation.'],
-  pricing: ['Pricing: every PDF tool free · PDFturtle', 'PDFturtle is free: all PDF tools, workflows and batch processing with no sign-up or watermark. See what is included and what a future plan may add.'],
+  pricing: ['Pricing: every PDF tool free · PDFturtle', 'PDFturtle is free: all PDF tools, workflows and batch processing with no sign-up or watermark. See what is included, how it stays free and what the limits are.'],
   tools: ['All PDF tools in one place · PDFturtle', 'The full list of PDFturtle tools to organise, optimise, convert, edit, sign and secure PDFs, grouped by task. Every tool is free and runs in your browser.'],
   faq: ['PDF tools FAQ: privacy, limits, formats · PDFturtle', 'Answers about PDFturtle: are files uploaded, which tools use a server, file size limits, supported languages and formats, and how to run it yourself.'],
   developers: ['Developers and self-hosting · PDFturtle', 'Run PDFturtle on your own server with Docker or Node, configure its engines and API, and keep every document inside your own network.'],

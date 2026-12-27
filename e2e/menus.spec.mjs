@@ -49,6 +49,15 @@ test('M5: picking a tool opens it and leaves no menu open', async ({ page }) => 
   await expect(page.locator('.menu .drop:visible')).toHaveCount(0);
 });
 
+test('M5b: the last link in the menu opens the full list, calculators included', async ({ page }) => {
+  await press(page.locator(`${ALL} > button`));
+  await press(page.locator(`${ALL} .drop a.see-all`));
+  await expect(page).toHaveURL(/\/page\/tools$/);
+  await expect(page.locator('.tool-index a[href="/n-up-pdf"]')).toBeVisible();
+  await expect(page.locator('.tool-index a[href="/loan-calculator"]')).toBeVisible();
+  await expect(page.locator('.menu .drop:visible')).toHaveCount(0);
+});
+
 test('M6-M7: keyboard opens with Enter, Tab goes into the menu, Escape closes and returns focus', async ({ page }, info) => {
   test.skip(touch, 'keyboard: desktop');
   await page.mouse.move(5, 790);

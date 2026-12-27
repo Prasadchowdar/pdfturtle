@@ -10,6 +10,9 @@ const HOME = {
   description: 'Merge, split, compress, convert, edit, sign and protect PDFs for free. 50+ tools that run in your browser, so your files stay on your device. No sign-up.',
 };
 
+// Site pages with next to no text of their own: useful to visitors, not worth a place in search results.
+const THIN = ['workflows', 'page/contact'];
+
 // Client-side navigation to a path (pushState + let the router run).
 export function go(path) {
   history.pushState(null, '', path);
@@ -22,7 +25,7 @@ export function metaFor(pathname) {
   try { id = decodeURIComponent(pathname).replace(/^\/+|\/+$/g, ''); } catch { return null; } // malformed %-escape
   if (!id) return { ...HOME, path: '/', index: true, kind: 'home' };
   const t = TOOLS.find((x) => x.id === id);
-  if (t) return { title: TOOL_CONTENT[t.id]?.title ? `${TOOL_CONTENT[t.id].title} · PDFturtle` : `${t.name} online, free · PDFturtle`, description: TOOL_CONTENT[t.id]?.meta || t.desc, path: `/${id}`, index: !t.unavailable, kind: 'tool', tool: t };
+  if (t) return { title: TOOL_CONTENT[t.id]?.title ? `${TOOL_CONTENT[t.id].title} · PDFturtle` : `${t.name} online, free · PDFturtle`, description: TOOL_CONTENT[t.id]?.meta || t.desc, path: `/${id}`, index: !t.unavailable && !t.noindex, kind: 'tool', tool: t };
   const k = kitById(id);
   if (k) return { title: `${k.name}: free online, no sign-up · PDFturtle`, description: `${k.desc} Free, instant and private: it runs in your browser.`, path: `/${id}`, index: true, kind: 'tool', tool: k };
   const sec = sectionByPath(id);
@@ -30,7 +33,7 @@ export function metaFor(pathname) {
   const slug = id.startsWith('page/') ? id.slice(5) : id;
   if ((id.startsWith('page/') && PAGE_TITLES[slug]) || id === 'workflows') {
     const [title, description] = PAGE_META[slug] || [`${PAGE_TITLES[slug]} · PDFturtle`, HOME.description];
-    return { title, description, path: `/${id}`, index: true, kind: 'page', name: PAGE_TITLES[slug] || 'Workflows' };
+    return { title, description, path: `/${id}`, index: !THIN.includes(id), kind: 'page', name: PAGE_TITLES[slug] || 'Workflows' };
   }
   if (id === 'login' || id === 'signup') return { title: `${id === 'login' ? 'Log in' : 'Sign up'} · PDFturtle`, description: HOME.description, path: `/${id}`, index: false, kind: 'auth' };
   if (/^workflow\/\d+$/.test(id)) return { title: 'Workflow · PDFturtle', description: HOME.description, path: `/${id}`, index: false, kind: 'auth' };
@@ -52,12 +55,14 @@ export function jsonLd(m, base) {
     graph.push({
       '@type': 'WebApplication', name: m.tool.name, url: base + m.path, description: m.description,
       applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (web browser)', browserRequirements: 'Requires JavaScript',
-      isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' }, isPartOf: { '@id': `${base}/#website` },
+      isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, isPartOf: { '@id': `${base}/#website` },
     }, crumbs(m.tool.name));
   }
   if (m.kind === 'page') graph.push(crumbs(m.name));
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 
-// Every indexable path, for sitemap.xml.
-export const indexablePaths = () => ['/', ...TOOLS.filter((t) => !t.unavailable).map((t) => `/${t.id}`), ...Object.values(SECTIONS).map((s) => `/${s.path}`), ...KIT.map((t) => `/${t.id}`), '/workflows', ...Object.keys(PAGE_TITLES).map((s) => `/page/${s}`)];
+// Every page of the site, and the ones search engines should list (sitemap.xml, IndexNow). metaFor().index alone
+// decides, so the sitemap can never list a page whose own robots tag says noindex.
+export const allPaths = () => ['/', ...TOOLS.map((t) => `/${t.id}`), ...Object.values(SECTIONS).map((s) => `/${s.path}`), ...KIT.map((t) => `/${t.id}`), '/workflows', ...Object.keys(PAGE_TITLES).map((s) => `/page/${s}`)];
+export const indexablePaths = () => allPaths().filter((p) => metaFor(p).index);

@@ -646,13 +646,14 @@ export const SIZE_PAGES = [['50', '50kb', '50KB'], ['100', '100kb', '100KB'], ['
       desc: `Get your ${exam} certificate PDFs between ${min} KB and ${max} KB, the size the application form accepts. Free, and private.`,
       options: sized.options.map((o) => ({ ...o, def: { target: String(max), min: String(min) }[o.key] ?? o.def })) });
   }
-  // Image size and format pages people search for by name.
+  // Image size and format pages, reached from the home page and search. They differ only in a preset, so they are
+  // `noindex`: search engines treat a set of near-identical pages as filler and mark the whole site down for it.
   const imgSized = TOOLS.find((t) => t.id === 'compress-image-to-size');
-  for (const kb of IMAGE_SIZE_PAGES) TOOLS.push({ ...imgSized, id: `compress-image-to-${kb}kb`, name: `Compress image to ${kb}KB`, variant: true,
+  for (const kb of IMAGE_SIZE_PAGES) TOOLS.push({ ...imgSized, id: `compress-image-to-${kb}kb`, name: `Compress image to ${kb}KB`, variant: true, noindex: true,
     desc: `Make a photo or signature smaller than ${kb} KB for an online form. Free, and done on your device.`,
     options: imgSized.options.map((o) => (o.key === 'maxKB' ? { ...o, def: String(kb) } : o)) });
   const conv = TOOLS.find((t) => t.id === 'convert-image');
-  for (const [from, to] of IMAGE_CONVERT_PAGES) TOOLS.push({ ...conv, id: `${from}-to-${to}`, name: `${from.toUpperCase()} to ${to.toUpperCase()}`, variant: true,
+  for (const [from, to] of IMAGE_CONVERT_PAGES) TOOLS.push({ ...conv, id: `${from}-to-${to}`, name: `${from.toUpperCase()} to ${to.toUpperCase()}`, variant: true, noindex: true,
     btn: `Convert to ${to.toUpperCase()}`, desc: `Convert ${from.toUpperCase()} images to ${to.toUpperCase()} in your browser. Free, private, no upload.`,
     options: conv.options.map((o) => ({ ...o, def: to })) });
   // PDF to JPG with another preset, for people who search for these by name.

@@ -51,6 +51,7 @@ Menus: "All PDF tools" (every screen), "Convert PDF" (desktop), the account menu
 | M3 | Tap anywhere outside the open menu | Menu closes |
 | M4 | Open one menu, then tap another menu's button | First closes, second opens; never two at once |
 | M5 | Tap a tool in the menu | That tool's page opens and no menu is left open |
+| M5b | Tap "See all tools" | The full tool list opens, calculators included |
 | M6 | Press Escape with a menu open | Menu closes and focus returns to its button |
 | M7 | Keyboard: Tab to the button, press Enter | Menu opens; Tab moves into its links |
 | M8 | Account menu: tap "My workflows" | Workflows page opens, menu closed |
@@ -116,3 +117,15 @@ Most tools run in the browser and cost the server nothing. Only Office conversio
 - **LibreOffice is the bottleneck.** It starts fresh per request (4–5 s each). For more throughput, add vCPUs and raise `PDFTURTLE_MAX_JOBS` to about the vCPU count, or run several containers behind a load balancer. Accounts use SQLite, so scale up rather than out until accounts move to Postgres.
 - Install native Ghostscript in production (the Docker image does). The WebAssembly fallback works but is slower.
 - Put a CDN in front of `/assets/*`. Those files are fingerprinted and cached for a year, and the CJK fonts are 5–10 MB each.
+
+## Pages left behind (2026-12-27)
+
+pdf-lib's `copyPages` follows every reference, so a link, form field or reading-order tag on a kept page carried the full text of deleted, split-off or **redacted** pages into the new file. `src/copy-pages.js` replaces it everywhere (never call `doc.copyPages` directly). `check.mjs` builds a file that reaches page 2 in every known way and searches all objects of the result; `tools.spec.mjs` does the same for Redact in every browser.
+
+`node corpus/pages-visual.mjs 0 6` … `5 6` (dev site running) keeps pages 1, 3 and 5 of the real-world PDFs and compares them pixel by pixel with pdf-lib's own copy: 89 multi-page files, 0 differences, 18 files smaller. One-page and unreadable files are skipped.
+
+## Search quality guard (2026-12-27)
+
+Google dropped most of the site in mid-December 2026. `check.mjs` now fails when a page offered to search has fewer than 40 five-word phrases of its own, when two such pages share more than half their text, or when the menu grows past 45 links. `SEO_REPORT=1 node check.mjs` prints the weakest pages. `metaFor().index` alone decides what is in the sitemap.
+
+Numbers quoted on the main tool pages come from `seo-audit/size-tests/measure-tools.mjs` (saved in `tool-results.json`). `ONLY=ocr CASE="mark sheet"` re-measures one part.

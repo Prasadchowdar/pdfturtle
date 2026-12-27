@@ -5,6 +5,7 @@ import { TOOL_CONTENT } from './content.js';
 import { pageHTML, SOURCE_URL } from './pages.js';
 import { workflowCard } from './workflows.js';
 import { SIZE_RESULTS } from './size-results.js';
+import { PAGES_FIT } from './pages-fit.js';
 import { KIT, SECTIONS, kitById, sectionByPath, kitColor } from './kit/registry.js';
 
 export { SOURCE_URL };
@@ -15,6 +16,10 @@ export const byId = (id) => TOOLS.find((t) => t.id === id);
 
 const CONVERT_TO = ['jpg-to-pdf', 'word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'html-to-pdf'];
 const CONVERT_FROM = ['pdf-to-jpg', 'pdf-to-word', 'pdf-to-powerpoint', 'pdf-to-excel', 'pdf-to-pdfa', 'pdf-to-markdown'];
+// The menu is on every page, so it holds the most-used tools only: with all 80 links in it, two thirds of the words
+// on a typical page were the same menu. /page/tools has the full list, and the home page has search.
+export const MENU = { organize: ['merge-pdf', 'split-pdf', 'remove-pages', 'organize-pdf'], optimize: ['compress-pdf', 'compress-pdf-to-size', 'ocr-pdf'],
+  edit: ['edit-pdf', 'rotate-pdf', 'add-page-numbers', 'pdf-forms'], security: ['protect-pdf', 'unlock-pdf', 'sign-pdf'], image: ['compress-image', 'resize-image', 'convert-image'] };
 export const link = (id) => { const t = byId(id); return `<a href="/${t.id}"><span class="mini" style="--c:${color(t)}">${t.glyph}</span>${esc(t.name)}</a>`; };
 
 export const headerHTML = () => `<header class="top">
@@ -27,8 +32,8 @@ export const headerHTML = () => `<header class="top">
       <div><span class="dh">Convert to PDF</span>${CONVERT_TO.map(link).join('')}</div>
       <div><span class="dh">Convert from PDF</span>${CONVERT_FROM.map(link).join('')}</div></div></div>
     <div class="menu"><button aria-expanded="false">All PDF tools ▾</button><div class="drop cols mega">
-      ${Object.entries(CATS).map(([k, c]) => `<div><span class="dh">${c.label}</span>${TOOLS.filter((t) => t.cat === k && !t.variant).map((t) => link(t.id)).join('')}</div>`).join('')}
-      <div><span class="dh">More free tools</span>${Object.values(SECTIONS).map((s) => `<a href="/${s.path}"><span class="mini" style="--c:${s.color}">${KIT.find((x) => SECTIONS[x.sec] === s).glyph}</span>${esc(s.label)}</a>`).join('')}</div>
+      ${Object.entries(MENU).map(([k, ids]) => `<div><span class="dh">${CATS[k].label}</span>${ids.map(link).join('')}</div>`).join('')}
+      <div><span class="dh">More free tools</span>${Object.values(SECTIONS).map((s) => `<a href="/${s.path}"><span class="mini" style="--c:${s.color}">${KIT.find((x) => SECTIONS[x.sec] === s).glyph}</span>${esc(s.label)}</a>`).join('')}<a class="see-all" href="/page/tools">See all ${TOOLS.filter((t) => !t.variant).length + KIT.length} tools →</a></div>
     </div></div>
   </nav>
   <a class="gh" href="${SOURCE_URL}" rel="noopener" title="PDFturtle is open source: view the code on GitHub" aria-label="PDFturtle is open source: view the code on GitHub">${GITHUB_MARK}</a>
@@ -110,6 +115,19 @@ const DID = { unchanged: () => 'Already under the limit: returned unchanged', lo
   text: (r) => `Compressed with Ghostscript${r.dpi ? `, images kept at up to ${r.dpi} DPI` : ''}; any text stays selectable`,
   images: (r) => `Last resort: pages redrawn as images at ${r.dpi} DPI`,
   'images-gray': (r) => `Last resort: pages redrawn as grayscale images at ${r.dpi} DPI` };
+const tableHTML = (head, rows, cls = '') => `<div class="results-wrap"><table class="results${cls}"><thead><tr>${head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+// "How many pages fit" on a size page: a 1 to 20 page scan compressed to this limit (measure-tools.mjs).
+// The wording per resolution comes from looking at the results: 17 px print in a 200 DPI scan is the "small print".
+const LOOK = (r) => (!r.fits ? 'Does not fit' : r.method === 'unchanged' ? 'Unchanged: already fits' : r.dpi >= 96 ? 'Sharp, small print included' : r.dpi >= 84 ? 'Clear, small print just readable'
+  : r.dpi >= 56 ? 'Main text clear, small print blurred' : r.dpi >= 40 ? 'Hard to read' : 'Not readable');
+function pagesFitHTML(t) {
+  const size = SIZE_PAGES.find(([, slug]) => t.id === `compress-pdf-to-${slug}`);
+  if (!size) return '';
+  const rows = PAGES_FIT.filter((r) => r.kb === +size[0]);
+  return `<h2>How many scanned pages fit in ${esc(size[2].replace(/(\d)([KM]B)/, '$1 $2'))}?</h2>${tableHTML(['Pages', 'Before', 'After', 'Resolution', 'How it looks'], rows.map((r) => [r.n, kb(r.original), kb(r.size), r.dpi ? `${r.dpi} DPI${r.method === 'images-gray' ? ', grayscale' : ''}` : r.fits ? '200 DPI' : 'None', LOOK(r)]))}`;
+}
 function testedHTML(t, c) {
   const slug = t.id.replace('compress-pdf-to-', ''), rows = SIZE_RESULTS[slug];
   if (!rows || !c.tested) return '';
@@ -120,7 +138,7 @@ function testedHTML(t, c) {
   </tbody></table></div>
   <figure class="results-fig"><img src="/results/${slug}.jpg" width="1240" height="393" loading="lazy" alt="A scanned mark sheet before and after compressing to ${esc(label)}: the original on the left, PDFturtle's result on the right">
   <figcaption>Part of page 1 of the three-page mark sheet sample: original on the left, after compressing to ${esc(label)} on the right.</figcaption></figure>
-  <p class="results-note">How we tested: four fictional sample documents (two flatbed scans, phone photos of a form and a typed report) were run through this tool's code on our test computer on 23 November 2026, using Ghostscript's WebAssembly build; the live site uses the native build, so exact sizes can differ a little. A kilobyte here is 1,000 bytes. The samples and the test script are part of our <a href="${SOURCE_URL}/tree/main/seo-audit/size-tests" rel="noopener">open-source code</a>, so anyone can repeat the test.</p>`;
+  <p class="results-note">Fictional samples, colour scans at 200 DPI. Sizes on the live site can differ a little. <a href="${SOURCE_URL}/tree/main/seo-audit/size-tests" rel="noopener">Samples and test script</a>.</p>`;
 }
 
 // How-to steps, explanation and related tools under the tool's file picker.
@@ -140,8 +158,10 @@ export function toolInfoHTML(t) {
   ${L.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}
   </tbody></table></div>
   <p class="results-note">Source: <a href="${esc(L.source[1])}" rel="noopener nofollow">${esc(L.source[0])}</a>, checked on ${esc(L.checked)}. ${esc(L.note)}</p>` : ''}
-  ${testedHTML(t, c)}
+  ${c.table ? `<h2>${esc(c.table.title)}</h2>${tableHTML(c.table.head, c.table.rows, ' prose')}<p class="results-note">${esc(c.table.note)}</p>` : ''}
+  ${pagesFitHTML(t)}${testedHTML(t, c)}
   ${c.tips ? `<h2>${esc(c.tipsTitle || 'Tips')}</h2><ul>${c.tips.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+  ${c.faq ? `<h2>Questions</h2>${c.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}` : ''}
   ${sizes.length ? `<h2>Compress a PDF to a specific size</h2><div class="chips">${sizes.map(link).join('')}</div>` : ''}
   ${exams.length ? `<h2>Compress a PDF for an exam form</h2><div class="chips">${exams.map(link).join('')}</div>` : ''}
   ${related.length ? `<h2>Related tools</h2><div class="chips">${related.map((x) => link(x.id)).join('')}</div>` : ''}

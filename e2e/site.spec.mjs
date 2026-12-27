@@ -1,5 +1,6 @@
 // Site pages: trust strip, source-code link, About page, workflow examples. Chromium only.
 import { test, expect } from '@playwright/test';
+import { allPaths } from '../src/seo.js';
 import path from 'node:path';
 import { TOOLS } from '../src/tools.js';
 
@@ -48,14 +49,13 @@ test('a long account name never makes the phone page wider than the screen', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-test('every page fits a phone screen (no sideways scrolling)', async ({ page, request }) => {
+test('every page fits a phone screen (no sideways scrolling)', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 360, height: 800 });
-  const xml = await (await request.get('/sitemap.xml')).text();
-  const paths = [...xml.matchAll(/<loc>[^<]*?(\/[^<]*)<\/loc>/g)].map((m) => new URL(m[1], 'http://x').pathname);
+  const paths = allPaths(); // not the sitemap: pages kept out of search must fit too
   expect(paths.length).toBeGreaterThan(40);
   const wide = [];
-  for (const p of [...paths, '/login', '/signup', '/workflows']) {
+  for (const p of [...paths, '/login', '/signup']) {
     await page.goto(p);
     await page.locator('.kit-box[aria-busy]').waitFor({ state: 'detached', timeout: 10_000 }); // kit tools: wait for the answer
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -71,7 +71,7 @@ test('Contact page shows the support address, in the server HTML too', async ({ 
 });
 
 // Layout: no two visible controls, headings or cards sit on top of each other, at phone and desktop width.
-// Covers every page in the sitemap (start screen) and, for the batch 1-2 tools, the screen with a file
+// Covers every page of the site (start screen) and, for the batch 1-2 tools, the screen with a file
 // loaded and the result screen. Floating buttons (position: fixed) cover content while you scroll by design,
 // so they are checked at the bottom of the page, where nothing may stay hidden under them.
 // Answers inside a closed <details> still have a box in Chrome but are not shown, so they are skipped.
@@ -113,12 +113,11 @@ const NEW_TOOLS = {
 };
 
 for (const [label, width] of [['phone', 360], ['desktop', 1280]]) {
-  test(`nothing overlaps on any page start screen (${label})`, async ({ page, request }, info) => {
+  test(`nothing overlaps on any page start screen (${label})`, async ({ page }, info) => {
     test.skip(info.project.name !== 'chromium', 'layout check runs once per width');
     test.setTimeout(300_000);
     await page.setViewportSize({ width, height: 900 });
-    const xml = await (await request.get('/sitemap.xml')).text();
-    const paths = [...xml.matchAll(/<loc>[^<]*?(\/[^<]*)<\/loc>/g)].map((m) => new URL(m[1], 'http://x').pathname);
+    const paths = allPaths();
     const bad = [];
     for (const p of paths) {
       await page.goto(p);
